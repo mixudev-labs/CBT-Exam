@@ -120,6 +120,7 @@ class AttemptLifecycleService
         return [
             'attempt' => [
                 'id' => $attempt->id,
+                'uuid' => $attempt->uuid,
                 'status' => $attempt->status,
                 'started_at' => $attempt->started_at->toIso8601String(),
                 'deadline_at' => $attempt->deadline_at->toIso8601String(),
@@ -129,6 +130,7 @@ class AttemptLifecycleService
             ],
             'exam' => [
                 'id' => $attempt->exam->id,
+                'uuid' => $attempt->exam->uuid,
                 'title' => $attempt->exam->title,
                 'subject_name' => $attempt->exam->subject?->name,
                 'instructions' => $attempt->exam->instructions,

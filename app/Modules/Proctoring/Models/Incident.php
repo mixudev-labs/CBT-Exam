@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Proctoring\Models;
 
+use App\Concerns\HasRouteUuid;
 use App\Models\User;
 use App\Modules\ExamManagement\Models\ExamSession;
 use App\Modules\SchoolAdministration\Models\Student;
@@ -26,6 +27,8 @@ use Illuminate\Support\Carbon;
  */
 class Incident extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'exam_session_id',
         'attempt_id',

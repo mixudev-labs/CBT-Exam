@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useForm } from '@inertiajs/react';
+import { useState } from "react";
+import { Link, useForm } from "@inertiajs/react";
 import {
     CButton,
     CCard,
@@ -20,15 +20,16 @@ import {
     CTableHead,
     CTableHeaderCell,
     CTableRow,
-} from '@coreui/react';
-import { DashboardLayout } from '@/app/layouts/DashboardLayout';
-import { EmptyState } from '@/shared/ui/coreui/EmptyState';
-import { StatusBadge } from '@/shared/ui/coreui/StatusBadge';
+} from "@coreui/react";
+import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 
 interface ExamsPageProps {
     exams: {
         data: Array<{
             id: number;
+            uuid: string;
             title: string;
             status: string;
             duration_minutes: number;
@@ -47,21 +48,21 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
     const [createOpen, setCreateOpen] = useState(false);
 
     const form = useForm({
-        title: '',
-        subject_id: subjects[0]?.id ? String(subjects[0].id) : '',
-        exam_type: 'daily',
-        duration_minutes: '60',
-        passing_score: '75',
+        title: "",
+        subject_id: subjects[0]?.id ? String(subjects[0].id) : "",
+        exam_type: "daily",
+        duration_minutes: "60",
+        passing_score: "75",
         instructions:
-            'Bacalah setiap soal dengan saksama sebelum memilih jawaban.',
+            "Bacalah setiap soal dengan saksama sebelum memilih jawaban.",
     });
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/exams', {
+        form.post("/exams", {
             onSuccess: () => {
                 setCreateOpen(false);
-                form.reset('title');
+                form.reset("title");
             },
         });
     };
@@ -69,7 +70,7 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
     return (
         <DashboardLayout
             title="Ujian & Jadwal"
-            breadcrumbs={[{ label: 'Ujian & Jadwal' }]}
+            breadcrumbs={[{ label: "Ujian & Jadwal" }]}
         >
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                 <div>
@@ -103,7 +104,9 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                         <CTable hover responsive className="align-middle mb-0">
                             <CTableHead>
                                 <CTableRow>
-                                    <CTableHeaderCell>Judul Ujian</CTableHeaderCell>
+                                    <CTableHeaderCell>
+                                        Judul Ujian
+                                    </CTableHeaderCell>
                                     <CTableHeaderCell>Mapel</CTableHeaderCell>
                                     <CTableHeaderCell>Soal</CTableHeaderCell>
                                     <CTableHeaderCell>Sesi</CTableHeaderCell>
@@ -143,13 +146,13 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                                         </CTableDataCell>
                                         <CTableDataCell className="text-end d-flex gap-1 justify-content-end">
                                             <Link
-                                                href={`/exams/${exam.id}/manage`}
+                                                href={`/exams/${exam.uuid}/manage`}
                                                 className="btn btn-sm btn-outline-primary"
                                             >
                                                 Atur
                                             </Link>
                                             <Link
-                                                href={`/reports/exams/${exam.id}`}
+                                                href={`/reports/exams/${exam.uuid}`}
                                                 className="btn btn-sm btn-outline-secondary"
                                             >
                                                 Laporan
@@ -175,7 +178,7 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                                 placeholder="Contoh: PTS Ganjil Matematika Kelas X"
                                 value={form.data.title}
                                 onChange={(e) =>
-                                    form.setData('title', e.target.value)
+                                    form.setData("title", e.target.value)
                                 }
                                 required
                             />
@@ -185,7 +188,7 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                             <CFormSelect
                                 value={form.data.subject_id}
                                 onChange={(e) =>
-                                    form.setData('subject_id', e.target.value)
+                                    form.setData("subject_id", e.target.value)
                                 }
                                 required
                             >
@@ -205,7 +208,7 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                                     value={form.data.duration_minutes}
                                     onChange={(e) =>
                                         form.setData(
-                                            'duration_minutes',
+                                            "duration_minutes",
                                             e.target.value,
                                         )
                                     }
@@ -221,7 +224,7 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                                     value={form.data.passing_score}
                                     onChange={(e) =>
                                         form.setData(
-                                            'passing_score',
+                                            "passing_score",
                                             e.target.value,
                                         )
                                     }
@@ -235,7 +238,7 @@ export default function ExamsIndexPage({ exams, subjects }: ExamsPageProps) {
                                 rows={3}
                                 value={form.data.instructions}
                                 onChange={(e) =>
-                                    form.setData('instructions', e.target.value)
+                                    form.setData("instructions", e.target.value)
                                 }
                             />
                         </div>

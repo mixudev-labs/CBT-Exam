@@ -106,6 +106,7 @@ class ExamReportService
         return [
             'exam' => [
                 'id' => $exam->id,
+                'uuid' => $exam->uuid,
                 'title' => $exam->title,
                 'subject_name' => $exam->subject?->name,
                 'academic_year' => $exam->academicYear?->displayLabel(),

@@ -223,6 +223,7 @@ class ProctoringController extends Controller
                 'class_name' => $c->student->classGroup !== null ? $c->student->classGroup->name : '-',
                 'attendance_status' => $c->attendance_status,
                 'attempt_id' => $attempt?->id,
+                'attempt_uuid' => $attempt?->uuid,
                 'attempt_status' => $attempt !== null ? $attempt->status : 'ready',
                 'answers_count' => $attempt !== null ? $attempt->answers_count : 0,
                 'deadline_at' => $attempt?->deadline_at?->toIso8601String(),
@@ -233,6 +234,7 @@ class ProctoringController extends Controller
         return [
             'session' => [
                 'id' => $session->id,
+                'uuid' => $session->uuid,
                 'name' => $session->name,
                 'access_code' => $session->access_code,
                 'starts_at' => $session->starts_at->toIso8601String(),

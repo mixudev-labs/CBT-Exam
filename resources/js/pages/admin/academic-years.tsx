@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm } from "@inertiajs/react";
 import {
     CBadge,
     CButton,
@@ -18,40 +18,45 @@ import {
     CTableHead,
     CTableHeaderCell,
     CTableRow,
-} from '@coreui/react';
-import { DashboardLayout } from '@/app/layouts/DashboardLayout';
+} from "@coreui/react";
+import { DashboardLayout } from "@/app/layouts/DashboardLayout";
 
 interface AcademicYearsProps {
     academicYears: Array<{
         id: number;
+        uuid: string;
         name: string;
         semester: string;
         is_active: boolean;
     }>;
 }
 
-export default function AcademicYearsPage({ academicYears }: AcademicYearsProps) {
+export default function AcademicYearsPage({
+    academicYears,
+}: AcademicYearsProps) {
     const form = useForm({
-        name: '2026/2027',
-        semester: 'Genap',
+        name: "2026/2027",
+        semester: "Genap",
         is_active: true,
     });
 
     return (
         <DashboardLayout
             title="Tahun Ajaran"
-            breadcrumbs={[{ label: 'Tahun Ajaran' }]}
+            breadcrumbs={[{ label: "Tahun Ajaran" }]}
         >
             <h1 className="h4 fw-bold mb-4">Tahun Ajaran &amp; Semester</h1>
             <CRow className="g-4">
                 <CCol lg={4}>
                     <CCard className="border-0 shadow-sm">
-                        <CCardHeader className="bg-transparent fw-semibold">Tambah Periode</CCardHeader>
+                        <CCardHeader className="bg-transparent fw-semibold">
+                            Tambah Periode
+                        </CCardHeader>
                         <CCardBody>
                             <CForm
                                 onSubmit={(e) => {
                                     e.preventDefault();
-                                    form.post('/admin/academic-years');
+                                    form.post("/admin/academic-years");
                                 }}
                             >
                                 <div className="mb-3">
@@ -59,7 +64,9 @@ export default function AcademicYearsPage({ academicYears }: AcademicYearsProps)
                                     <CFormInput
                                         placeholder="2026/2027"
                                         value={form.data.name}
-                                        onChange={(e) => form.setData('name', e.target.value)}
+                                        onChange={(e) =>
+                                            form.setData("name", e.target.value)
+                                        }
                                         required
                                     />
                                 </div>
@@ -67,7 +74,12 @@ export default function AcademicYearsPage({ academicYears }: AcademicYearsProps)
                                     <CFormLabel>Semester</CFormLabel>
                                     <CFormSelect
                                         value={form.data.semester}
-                                        onChange={(e) => form.setData('semester', e.target.value)}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                "semester",
+                                                e.target.value,
+                                            )
+                                        }
                                     >
                                         <option value="Ganjil">Ganjil</option>
                                         <option value="Genap">Genap</option>
@@ -77,9 +89,18 @@ export default function AcademicYearsPage({ academicYears }: AcademicYearsProps)
                                     className="mb-3"
                                     label="Jadikan periode aktif"
                                     checked={form.data.is_active}
-                                    onChange={(e) => form.setData('is_active', e.target.checked)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            "is_active",
+                                            e.target.checked,
+                                        )
+                                    }
                                 />
-                                <CButton type="submit" color="primary" className="w-100">
+                                <CButton
+                                    type="submit"
+                                    color="primary"
+                                    className="w-100"
+                                >
                                     Simpan Periode
                                 </CButton>
                             </CForm>
@@ -89,23 +110,47 @@ export default function AcademicYearsPage({ academicYears }: AcademicYearsProps)
                 <CCol lg={8}>
                     <CCard className="border-0 shadow-sm">
                         <CCardBody>
-                            <CTable hover responsive className="align-middle mb-0">
+                            <CTable
+                                hover
+                                responsive
+                                className="align-middle mb-0"
+                            >
                                 <CTableHead>
                                     <CTableRow>
-                                        <CTableHeaderCell>Tahun Ajaran</CTableHeaderCell>
-                                        <CTableHeaderCell>Semester</CTableHeaderCell>
-                                        <CTableHeaderCell>Status</CTableHeaderCell>
-                                        <CTableHeaderCell className="text-end">Aksi</CTableHeaderCell>
+                                        <CTableHeaderCell>
+                                            Tahun Ajaran
+                                        </CTableHeaderCell>
+                                        <CTableHeaderCell>
+                                            Semester
+                                        </CTableHeaderCell>
+                                        <CTableHeaderCell>
+                                            Status
+                                        </CTableHeaderCell>
+                                        <CTableHeaderCell className="text-end">
+                                            Aksi
+                                        </CTableHeaderCell>
                                     </CTableRow>
                                 </CTableHead>
                                 <CTableBody>
                                     {academicYears.map((y) => (
                                         <CTableRow key={y.id}>
-                                            <CTableDataCell className="fw-semibold">{y.name}</CTableDataCell>
-                                            <CTableDataCell>{y.semester}</CTableDataCell>
+                                            <CTableDataCell className="fw-semibold">
+                                                {y.name}
+                                            </CTableDataCell>
                                             <CTableDataCell>
-                                                <CBadge color={y.is_active ? 'success' : 'secondary'}>
-                                                    {y.is_active ? 'Aktif' : 'Arsip'}
+                                                {y.semester}
+                                            </CTableDataCell>
+                                            <CTableDataCell>
+                                                <CBadge
+                                                    color={
+                                                        y.is_active
+                                                            ? "success"
+                                                            : "secondary"
+                                                    }
+                                                >
+                                                    {y.is_active
+                                                        ? "Aktif"
+                                                        : "Arsip"}
                                                 </CBadge>
                                             </CTableDataCell>
                                             <CTableDataCell className="text-end">
@@ -115,7 +160,9 @@ export default function AcademicYearsPage({ academicYears }: AcademicYearsProps)
                                                         color="primary"
                                                         variant="outline"
                                                         onClick={() =>
-                                                            router.post(`/admin/academic-years/${y.id}/activate`)
+                                                            router.post(
+                                                                `/admin/academic-years/${y.uuid}/activate`,
+                                                            )
                                                         }
                                                     >
                                                         Aktifkan

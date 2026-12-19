@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, router } from "@inertiajs/react";
 import {
-    CBadge,
     CButton,
     CCard,
     CCardBody,
@@ -15,18 +14,18 @@ import {
 import CIcon from "@coreui/icons-react";
 import {
     cilArrowLeft,
-    cilCheckCircle,
+    cilChevronBottom,
+    cilChevronTop,
     cilCloudUpload,
     cilList,
-    cilWarning,
 } from "@coreui/icons";
 import { DashboardLayout } from "@/app/layouts/DashboardLayout";
 import { apiRequest } from "@/shared/api/httpClient";
 import { FlashAlert } from "@/shared/ui/coreui/FlashAlert";
-import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 
 interface StagingRow {
     id: number;
+    uuid: string;
     row_number: number;
     source_context: string | null;
     question_type: string;
@@ -42,6 +41,7 @@ interface StagingRow {
 interface PreviewProps {
     batch: {
         id: number;
+        uuid: string;
         original_filename: string;
         total_rows: number;
         valid_rows: number;
@@ -53,13 +53,11 @@ interface PreviewProps {
     };
 }
 
-type RowFilter = "all" | "ready" | "review" | "failed";
-
-const rowFilterLabels: Record<RowFilter, string> = {
-    all: "Semua soal",
-    ready: "Siap disimpan",
-    review: "Perlu diperiksa",
-    failed: "Gagal dibaca",
+const questionTypeLabels: Record<string, string> = {
+    single_choice: "Pilihan ganda",
+    true_false: "Benar / salah",
+    short_answer: "Isian singkat",
+    essay: "Esai",
 };
 
 export default function QuestionImportPreview({
@@ -68,15 +66,16 @@ export default function QuestionImportPreview({
     const [batch, setBatch] = useState(initial);
     const [savingRowId, setSavingRowId] = useState<number | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const [rowFilter, setRowFilter] = useState<RowFilter>("all");
-    const [search, setSearch] = useState("");
+    const [pageSize, setPageSize] = useState(10);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [collapsedRows, setCollapsedRows] = useState<Set<number>>(new Set());
 
     const saveRow = async (row: StagingRow, patch: Partial<StagingRow>) => {
         setSavingRowId(row.id);
         setErrorMessage(null);
 
         try {
-            const res = await apiRequest<{
+            const response = await apiRequest<{
                 data: {
                     row: StagingRow;
                     batch: {
@@ -86,16 +85,16 @@ export default function QuestionImportPreview({
                         failed_rows: number;
                     };
                 };
-            }>(`/api/v1/imports/${batch.id}/rows/${row.id}`, {
+            }>(`/api/v1/imports/${batch.uuid}/rows/${row.uuid}`, {
                 method: "PATCH",
                 body: patch,
             });
 
             setBatch((previous) => ({
                 ...previous,
-                ...res.data.batch,
+                ...response.data.batch,
                 rows: previous.rows.map((currentRow) =>
-                    currentRow.id === row.id ? res.data.row : currentRow,
+                    currentRow.id === row.id ? response.data.row : currentRow,
                 ),
             }));
         } catch {
@@ -113,26 +112,27 @@ export default function QuestionImportPreview({
             row.status !== "failed" &&
             row.status !== "imported",
     ).length;
-
-    const filteredRows = useMemo(() => {
-        const query = search.trim().toLowerCase();
-
-        return batch.rows.filter((row) => {
-            const matchesFilter =
-                rowFilter === "all" ||
-                (rowFilter === "ready" && row.status === "valid") ||
-                (rowFilter === "review" && row.status === "needs_review") ||
-                (rowFilter === "failed" && row.status === "failed");
-            const searchableText =
-                `${row.row_number} ${row.stem ?? ""} ${row.source_context ?? ""}`.toLowerCase();
-
-            return matchesFilter && (!query || searchableText.includes(query));
-        });
-    }, [batch.rows, rowFilter, search]);
+    const pageCount = Math.max(1, Math.ceil(batch.rows.length / pageSize));
+    const visibleRows = batch.rows.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize,
+    );
 
     const commit = (draftOnly: boolean) => {
-        router.post(`/question-imports/${batch.id}/commit`, {
+        router.post(`/question-imports/${batch.uuid}/commit`, {
             draft_only: draftOnly,
+        });
+    };
+
+    const toggleCollapsed = (rowId: number) => {
+        setCollapsedRows((previous) => {
+            const next = new Set(previous);
+            if (next.has(rowId)) {
+                next.delete(rowId);
+            } else {
+                next.add(rowId);
+            }
+            return next;
         });
     };
 
@@ -221,222 +221,288 @@ export default function QuestionImportPreview({
                 )}
 
                 <div className="cbt-import-preview-toolbar">
-                    <div
-                        className="cbt-import-filter-group"
-                        role="tablist"
-                        aria-label="Saring soal"
-                    >
-                        {(Object.keys(rowFilterLabels) as RowFilter[]).map(
-                            (filter) => (
-                                <button
-                                    key={filter}
-                                    type="button"
-                                    className={
-                                        rowFilter === filter ? "is-active" : ""
-                                    }
-                                    onClick={() => setRowFilter(filter)}
-                                >
-                                    {rowFilterLabels[filter]}
-                                </button>
-                            ),
+                    <span className="small text-body-secondary">
+                        Menampilkan soal{" "}
+                        {Math.min(
+                            (currentPage - 1) * pageSize + 1,
+                            batch.rows.length,
                         )}
-                    </div>
-                    <CFormInput
-                        size="sm"
-                        className="cbt-import-search"
-                        placeholder="Cari nomor atau isi soal..."
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                    />
-                </div>
-
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <div className="small text-body-secondary">
-                        Menampilkan {filteredRows.length} dari{" "}
-                        {batch.rows.length} soal
-                    </div>
-                    <div className="small text-body-secondary d-flex align-items-center gap-1">
-                        <CIcon icon={cilCloudUpload} /> Perubahan tersimpan
-                        otomatis
+                        –{Math.min(currentPage * pageSize, batch.rows.length)}{" "}
+                        dari {batch.rows.length}
+                    </span>
+                    <div className="d-flex align-items-center gap-2">
+                        <CFormSelect
+                            size="sm"
+                            className="cbt-import-page-size"
+                            value={pageSize}
+                            onChange={(event) => {
+                                setPageSize(Number(event.target.value));
+                                setCurrentPage(1);
+                            }}
+                            aria-label="Jumlah soal per halaman"
+                        >
+                            <option value={10}>10 soal</option>
+                            <option value={20}>20 soal</option>
+                            <option value={30}>30 soal</option>
+                            <option value={50}>50 soal</option>
+                        </CFormSelect>
+                        <span className="small text-body-secondary">
+                            per halaman
+                        </span>
                     </div>
                 </div>
 
                 <div className="d-flex flex-column gap-3">
-                    {filteredRows.map((row) => (
-                        <CCard
-                            key={row.id}
-                            className="cbt-import-question-card"
-                        >
-                            <CCardBody>
-                                <div className="cbt-import-question-header">
-                                    <CFormCheck
-                                        checked={row.is_selected}
-                                        disabled={
-                                            row.status === "failed" ||
-                                            row.status === "imported"
-                                        }
-                                        onChange={(event) =>
-                                            void saveRow(row, {
-                                                is_selected:
-                                                    event.target.checked,
-                                            })
-                                        }
-                                        label={
-                                            <span className="fw-semibold">
-                                                Soal {row.row_number}
+                    {visibleRows.map((row) => {
+                        const isCollapsed = collapsedRows.has(row.id);
+
+                        return (
+                            <CCard
+                                key={row.id}
+                                className="cbt-import-question-card"
+                            >
+                                <CCardBody>
+                                    <div
+                                        className={`cbt-import-question-header ${isCollapsed ? "is-collapsed" : ""}`}
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => toggleCollapsed(row.id)}
+                                        onKeyDown={(event) => {
+                                            if (
+                                                event.key === "Enter" ||
+                                                event.key === " "
+                                            ) {
+                                                event.preventDefault();
+                                                toggleCollapsed(row.id);
+                                            }
+                                        }}
+                                        aria-expanded={!isCollapsed}
+                                    >
+                                        <div className="cbt-import-question-title">
+                                            <span
+                                                className="cbt-import-question-check"
+                                                onClick={(event) =>
+                                                    event.stopPropagation()
+                                                }
+                                            >
+                                                <CFormCheck
+                                                    checked={row.is_selected}
+                                                    disabled={
+                                                        row.status ===
+                                                            "failed" ||
+                                                        row.status ===
+                                                            "imported"
+                                                    }
+                                                    onChange={(event) =>
+                                                        void saveRow(row, {
+                                                            is_selected:
+                                                                event.target
+                                                                    .checked,
+                                                        })
+                                                    }
+                                                    aria-label={`Pilih soal ${row.row_number}`}
+                                                />
+                                            </span>
+                                            <span className="cbt-import-question-number">
+                                                {row.row_number}
+                                            </span>
+                                            <span className="cbt-import-question-label">
+                                                <strong>
+                                                    Soal {row.row_number}
+                                                </strong>
                                                 {row.source_context && (
-                                                    <small className="text-body-secondary ms-2 fw-normal">
+                                                    <small>
                                                         {row.source_context}
                                                     </small>
                                                 )}
                                             </span>
-                                        }
-                                    />
-                                    <div className="d-flex align-items-center gap-2">
-                                        {savingRowId === row.id && (
-                                            <span className="small text-body-secondary">
-                                                Menyimpan...
+                                        </div>
+                                        <span className="cbt-import-collapse-button">
+                                            <span>
+                                                {isCollapsed ? "Buka" : "Tutup"}
                                             </span>
-                                        )}
-                                        <StatusBadge status={row.status} />
+                                            <CIcon
+                                                icon={
+                                                    isCollapsed
+                                                        ? cilChevronBottom
+                                                        : cilChevronTop
+                                                }
+                                            />
+                                        </span>
                                     </div>
-                                </div>
 
-                                {row.warnings_json &&
-                                    row.warnings_json.length > 0 && (
-                                        <FlashAlert
-                                            variant="warning"
-                                            className="mb-3"
-                                        >
-                                            <ul className="mb-0 ps-3">
-                                                {row.warnings_json.map(
-                                                    (warning, index) => (
-                                                        <li key={index}>
-                                                            {warning}
-                                                        </li>
-                                                    ),
-                                                )}
-                                            </ul>
-                                        </FlashAlert>
-                                    )}
+                                    {!isCollapsed &&
+                                        row.warnings_json &&
+                                        row.warnings_json.length > 0 && (
+                                            <FlashAlert
+                                                variant="warning"
+                                                className="mb-3"
+                                            >
+                                                <ul className="mb-0 ps-3">
+                                                    {row.warnings_json.map(
+                                                        (warning, index) => (
+                                                            <li key={index}>
+                                                                {warning}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                            </FlashAlert>
+                                        )}
 
-                                <CRow className="g-2 mb-3">
-                                    <CCol md={4}>
-                                        <label className="cbt-import-field-label">
-                                            Jenis soal
-                                        </label>
-                                        <CFormSelect
-                                            size="sm"
-                                            value={row.question_type}
-                                            onChange={(event) =>
-                                                void saveRow(row, {
-                                                    question_type:
-                                                        event.target.value,
-                                                })
-                                            }
-                                        >
-                                            <option value="single_choice">
-                                                Pilihan ganda
-                                            </option>
-                                            <option value="true_false">
-                                                Benar / salah
-                                            </option>
-                                            <option value="short_answer">
-                                                Isian singkat
-                                            </option>
-                                            <option value="essay">Esai</option>
-                                        </CFormSelect>
-                                    </CCol>
-                                    <CCol md={4}>
-                                        <label className="cbt-import-field-label">
-                                            Kunci jawaban
-                                        </label>
-                                        <CFormInput
-                                            size="sm"
-                                            placeholder="Contoh: B"
-                                            defaultValue={row.answer_key ?? ""}
-                                            onBlur={(event) =>
-                                                void saveRow(row, {
-                                                    answer_key:
-                                                        event.target.value,
-                                                })
-                                            }
-                                        />
-                                    </CCol>
-                                    <CCol md={4}>
-                                        <label className="cbt-import-field-label">
-                                            Bobot nilai
-                                        </label>
-                                        <CFormInput
-                                            size="sm"
-                                            type="number"
-                                            step="0.5"
-                                            defaultValue={String(row.weight)}
-                                            onBlur={(event) =>
-                                                void saveRow(row, {
-                                                    weight:
-                                                        Number(
-                                                            event.target.value,
-                                                        ) || 1,
-                                                })
-                                            }
-                                        />
-                                    </CCol>
-                                </CRow>
+                                    {!isCollapsed && (
+                                        <div className="cbt-import-question-layout">
+                                            <aside className="cbt-import-question-meta">
+                                                <div className="cbt-import-meta-item">
+                                                    <span>Jenis soal</span>
+                                                    <strong>
+                                                        {questionTypeLabels[
+                                                            row.question_type
+                                                        ] ?? row.question_type}
+                                                    </strong>
+                                                </div>
+                                                <div className="cbt-import-meta-item">
+                                                    <span>Kunci jawaban</span>
+                                                    <CFormInput
+                                                        size="sm"
+                                                        placeholder="Contoh: B"
+                                                        defaultValue={
+                                                            row.answer_key ?? ""
+                                                        }
+                                                        onBlur={(event) =>
+                                                            void saveRow(row, {
+                                                                answer_key:
+                                                                    event.target
+                                                                        .value,
+                                                            })
+                                                        }
+                                                    />
+                                                </div>
+                                                <div className="cbt-import-meta-item">
+                                                    <span>Bobot nilai</span>
+                                                    <CFormInput
+                                                        size="sm"
+                                                        type="number"
+                                                        step="0.5"
+                                                        defaultValue={String(
+                                                            row.weight,
+                                                        )}
+                                                        onBlur={(event) =>
+                                                            void saveRow(row, {
+                                                                weight:
+                                                                    Number(
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    ) || 1,
+                                                            })
+                                                        }
+                                                    />
+                                                </div>
+                                            </aside>
 
-                                <label className="cbt-import-field-label">
-                                    Isi soal
-                                </label>
-                                <CFormTextarea
-                                    rows={3}
-                                    defaultValue={row.stem ?? ""}
-                                    onBlur={(event) =>
-                                        void saveRow(row, {
-                                            stem: event.target.value,
-                                        })
-                                    }
-                                />
-
-                                {row.options_json &&
-                                    row.options_json.length > 0 && (
-                                        <div className="cbt-import-options mt-3">
-                                            <div className="cbt-import-field-label">
-                                                Pilihan jawaban
-                                            </div>
-                                            <div className="d-flex flex-column gap-1">
-                                                {row.options_json.map(
-                                                    (option) => (
-                                                        <div
-                                                            key={option.key}
-                                                            className="cbt-import-option"
-                                                        >
-                                                            <strong>
-                                                                {option.key}
-                                                            </strong>
-                                                            <span>
-                                                                {option.content}
-                                                            </span>
+                                            <section className="cbt-import-question-content">
+                                                <label className="cbt-import-field-label">
+                                                    Isi soal
+                                                </label>
+                                                <CFormTextarea
+                                                    rows={3}
+                                                    defaultValue={
+                                                        row.stem ?? ""
+                                                    }
+                                                    onBlur={(event) =>
+                                                        void saveRow(row, {
+                                                            stem: event.target
+                                                                .value,
+                                                        })
+                                                    }
+                                                />
+                                                {row.options_json &&
+                                                    row.options_json.length >
+                                                        0 && (
+                                                        <div className="cbt-import-options mt-3">
+                                                            <div className="cbt-import-field-label">
+                                                                Pilihan jawaban
+                                                            </div>
+                                                            <div className="d-flex flex-column gap-1">
+                                                                {row.options_json.map(
+                                                                    (
+                                                                        option,
+                                                                    ) => (
+                                                                        <div
+                                                                            key={
+                                                                                option.key
+                                                                            }
+                                                                            className="cbt-import-option"
+                                                                        >
+                                                                            <strong>
+                                                                                {
+                                                                                    option.key
+                                                                                }
+                                                                            </strong>
+                                                                            <span>
+                                                                                {
+                                                                                    option.content
+                                                                                }
+                                                                            </span>
+                                                                        </div>
+                                                                    ),
+                                                                )}
+                                                            </div>
                                                         </div>
-                                                    ),
-                                                )}
-                                            </div>
+                                                    )}
+                                            </section>
                                         </div>
                                     )}
-                            </CCardBody>
-                        </CCard>
-                    ))}
+                                    {savingRowId === row.id && (
+                                        <span className="visually-hidden">
+                                            Menyimpan perubahan
+                                        </span>
+                                    )}
+                                </CCardBody>
+                            </CCard>
+                        );
+                    })}
 
-                    {filteredRows.length === 0 && (
+                    {batch.rows.length === 0 && (
                         <div className="cbt-import-empty">
                             <CIcon icon={cilList} />
-                            <strong>Tidak ada soal yang cocok</strong>
+                            <strong>Belum ada soal</strong>
                             <span>
-                                Ubah kata pencarian atau pilih saringan soal
-                                yang lain.
+                                Dokumen belum menghasilkan soal untuk diperiksa.
                             </span>
                         </div>
                     )}
                 </div>
+
+                {pageCount > 1 && (
+                    <nav
+                        className="cbt-import-pagination"
+                        aria-label="Navigasi halaman soal"
+                    >
+                        <CButton
+                            size="sm"
+                            color="secondary"
+                            variant="outline"
+                            disabled={currentPage === 1}
+                            onClick={() => setCurrentPage((page) => page - 1)}
+                        >
+                            Sebelumnya
+                        </CButton>
+                        <span>
+                            Halaman {currentPage} dari {pageCount}
+                        </span>
+                        <CButton
+                            size="sm"
+                            color="secondary"
+                            variant="outline"
+                            disabled={currentPage === pageCount}
+                            onClick={() => setCurrentPage((page) => page + 1)}
+                        >
+                            Berikutnya
+                        </CButton>
+                    </nav>
+                )}
             </div>
         </DashboardLayout>
     );

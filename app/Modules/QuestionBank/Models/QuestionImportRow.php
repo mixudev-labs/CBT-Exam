@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QuestionBank\Models;
 
+use App\Concerns\HasRouteUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class QuestionImportRow extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'batch_id',
         'row_number',

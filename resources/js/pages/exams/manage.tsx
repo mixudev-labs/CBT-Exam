@@ -44,6 +44,7 @@ import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 interface ExamManageProps {
     exam: {
         id: number;
+        uuid: string;
         title: string;
         instructions: string | null;
         duration_minutes: number;
@@ -63,6 +64,7 @@ interface ExamManageProps {
         }>;
         sessions: Array<{
             id: number;
+            uuid: string;
             name: string;
             access_code: string;
             starts_at: string;
@@ -258,7 +260,7 @@ export default function ExamManagePage({
                                     disabled={hasAttempts}
                                     onClick={() =>
                                         router.put(
-                                            `/exams/${exam.id}/questions`,
+                                            `/exams/${exam.uuid}/questions`,
                                             {
                                                 question_ids: selectedIds,
                                             },
@@ -557,8 +559,8 @@ export default function ExamManagePage({
                                         onSubmit={(e) => {
                                             e.preventDefault();
                                             const url = editingSessionId
-                                                ? `/exams/${exam.id}/sessions/${editingSessionId}`
-                                                : `/exams/${exam.id}/sessions`;
+                                                ? `/exams/${exam.uuid}/sessions/${editingSessionId}`
+                                                : `/exams/${exam.uuid}/sessions`;
                                             const request = editingSessionId
                                                 ? sessionForm.put
                                                 : sessionForm.post;
@@ -692,7 +694,7 @@ export default function ExamManagePage({
                                             onSubmit={(e) => {
                                                 e.preventDefault();
                                                 sessionForm.post(
-                                                    `/exams/${exam.id}/sessions`,
+                                                    `/exams/${exam.uuid}/sessions`,
                                                 );
                                             }}
                                         >
@@ -832,7 +834,7 @@ export default function ExamManagePage({
                                     </CCardBody>
                                 </CCard>
                             </CCol>
-                            <CCol lg={7}>
+                            <CCol lg={7} className="d-none">
                                 <CCard className="border-0 shadow-sm">
                                     <CCardHeader className="bg-transparent fw-semibold">
                                         Daftar Sesi &amp; Kode Akses
@@ -883,7 +885,7 @@ export default function ExamManagePage({
                                                                 size="sm"
                                                                 onClick={() =>
                                                                     router.post(
-                                                                        `/exams/${exam.id}/sessions/${s.id}/rotate-code`,
+                                                                        `/exams/${exam.uuid}/sessions/${s.uuid}/rotate-code`,
                                                                     )
                                                                 }
                                                             >
@@ -912,7 +914,7 @@ export default function ExamManagePage({
                                             onSubmit={(e) => {
                                                 e.preventDefault();
                                                 candidateForm.post(
-                                                    `/exams/${exam.id}/candidates/by-class`,
+                                                    `/exams/${exam.uuid}/candidates/by-class`,
                                                 );
                                             }}
                                         >
@@ -1011,7 +1013,7 @@ export default function ExamManagePage({
                                     onSubmit={(e) => {
                                         e.preventDefault();
                                         settingsForm.put(
-                                            `/exams/${exam.id}/settings`,
+                                            `/exams/${exam.uuid}/settings`,
                                         );
                                     }}
                                 >
@@ -1199,7 +1201,9 @@ export default function ExamManagePage({
                                     size="lg"
                                     disabled={!readiness.ready || hasAttempts}
                                     onClick={() =>
-                                        router.post(`/exams/${exam.id}/publish`)
+                                        router.post(
+                                            `/exams/${exam.uuid}/publish`,
+                                        )
                                     }
                                 >
                                     {hasAttempts

@@ -128,13 +128,13 @@ test('idor protection prevents student B from accessing student A attempt', func
     $this->post('/logout');
     $this->post('/student/login', ['nis' => '2026002', 'access_code' => 'UJIAN1']);
 
-    $this->getJson("/api/v1/attempts/{$attemptA->id}")->assertForbidden();
-    $this->putJson("/api/v1/attempts/{$attemptA->id}/answers/{$question->id}", [
+    $this->getJson("/api/v1/attempts/{$attemptA->uuid}")->assertForbidden();
+    $this->putJson("/api/v1/attempts/{$attemptA->uuid}/answers/{$question->uuid}", [
         'client_operation_id' => 'evil-op',
         'answer_version' => 1,
         'selected_option_key' => 'A',
     ])->assertForbidden();
-    $this->postJson("/api/v1/attempts/{$attemptA->id}/submit", [
+    $this->postJson("/api/v1/attempts/{$attemptA->uuid}/submit", [
         'client_operation_id' => 'evil-submit',
     ])->assertForbidden();
 });

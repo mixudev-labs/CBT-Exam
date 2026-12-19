@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ExamManagement\Models;
 
+use App\Concerns\HasRouteUuid;
 use App\Modules\Proctoring\Models\Incident;
 use App\Modules\Proctoring\Models\ProctorAssignment;
 use App\Modules\SchoolAdministration\Models\Room;
@@ -25,6 +26,13 @@ use Illuminate\Support\Carbon;
  */
 class ExamSession extends Model
 {
+    use HasRouteUuid;
+
+    public function toRoute(): string
+    {
+        return $this->uuid;
+    }
+
     protected $fillable = [
         'exam_id',
         'room_id',

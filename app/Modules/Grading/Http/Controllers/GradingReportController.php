@@ -66,6 +66,7 @@ class GradingReportController extends Controller
             ->map(static function (ExamAttempt $a): array {
                 return [
                     'id' => $a->id,
+                    'uuid' => $a->uuid,
                     'student_name' => $a->student->name,
                     'nis' => $a->student->nis,
                     'class_name' => $a->student->classGroup !== null ? $a->student->classGroup->name : '-',
@@ -80,7 +81,7 @@ class GradingReportController extends Controller
                         ->filter(static fn (AttemptAnswer $ans): bool => $ans->examQuestion->question_type === 'essay')
                         ->values()
                         ->map(static fn (AttemptAnswer $ans): array => [
-                            'answer_id' => $ans->id,
+                            'answer_id' => $ans->uuid,
                             'order_number' => $ans->examQuestion->order_number,
                             'stem' => $ans->examQuestion->stem,
                             'rubric_note' => $ans->examQuestion->rubric_note,

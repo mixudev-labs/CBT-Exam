@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 import {
     CBadge,
@@ -6,9 +6,8 @@ import {
     CCard,
     CCardBody,
     CCardHeader,
-    CCol,
     CFormInput,
-    CRow,
+    CFormTextarea,
 } from "@coreui/react";
 import { DashboardLayout } from "@/app/layouts/DashboardLayout";
 import { EmptyState } from "@/shared/ui/coreui/EmptyState";
@@ -17,7 +16,7 @@ import { ConfirmDialog } from "@/shared/ui/coreui/ConfirmDialog";
 import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 
 interface EssayItem {
-    answer_id: number;
+    answer_id: string;
     order_number: number;
     stem: string;
     rubric_note: string | null;
@@ -30,6 +29,7 @@ interface EssayItem {
 
 interface AttemptGrade {
     id: number;
+    uuid: string;
     student_name: string;
     nis: string;
     class_name: string;
@@ -44,6 +44,7 @@ interface AttemptGrade {
 interface GradingShowProps {
     exam: {
         id: number;
+        uuid: string;
         title: string;
         status: string;
         subject: { name: string };
@@ -53,9 +54,31 @@ interface GradingShowProps {
 }
 
 export default function GradingShowPage({ exam, attempts }: GradingShowProps) {
-    const [scores, setScores] = useState<Record<number, string>>({});
-    const [notes, setNotes] = useState<Record<number, string>>({});
+    const [scores, setScores] = useState<Record<string, string>>({});
+    const [notes, setNotes] = useState<Record<string, string>>({});
+    const [savingAnswerId, setSavingAnswerId] = useState<string | null>(null);
+    const [collapsedAttempts, setCollapsedAttempts] = useState<Set<string>>(
+        new Set(),
+    );
     const [publishDialogVisible, setPublishDialogVisible] = useState(false);
+    const saveTimers = useRef<Record<string, number>>({});
+
+    const saveScore = (essay: EssayItem): void => {
+        setSavingAnswerId(essay.answer_id);
+        router.post(
+            `/grading/answers/${essay.answer_id}`,
+            {
+                score: Number(scores[essay.answer_id] ?? essay.score ?? 0),
+                grader_note: notes[essay.answer_id] ?? essay.grader_note ?? "",
+                reason: "Koreksi jawaban esai",
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onFinish: () => setSavingAnswerId(null),
+            },
+        );
+    };
 
     return (
         <DashboardLayout
@@ -71,17 +94,22 @@ export default function GradingShowPage({ exam, attempts }: GradingShowProps) {
                         {exam.subject.name}
                     </span>
                     <h1 className="h4 fw-bold mb-1">{exam.title}</h1>
+                    <p className="small text-body-secondary mb-0">
+                        Periksa jawaban esai dan beri nilai untuk setiap siswa.
+                    </p>
                 </div>
                 <div className="d-flex gap-2 align-items-center">
                     <StatusBadge status={exam.status} />
                     <CButton
                         color="success"
+                        size="sm"
+                        className="cbt-grading-publish-button"
                         disabled={attempts.length === 0}
                         onClick={() => setPublishDialogVisible(true)}
                     >
                         {exam.publication
-                            ? "Perbarui Publikasi Nilai"
-                            : "Terbitkan Nilai"}
+                            ? "Perbarui nilai"
+                            : "Terbitkan nilai"}
                     </CButton>
                 </div>
             </div>
@@ -93,19 +121,17 @@ export default function GradingShowPage({ exam, attempts }: GradingShowProps) {
                 confirmLabel="Ya, terbitkan"
                 confirmColor="success"
                 onCancel={() => setPublishDialogVisible(false)}
-                onConfirm={() => {
+                onConfirm={() =>
                     router.post(
-                        `/grading/exams/${exam.id}/publish`,
+                        `/grading/exams/${exam.uuid}/publish`,
                         {},
-                        {
-                            onFinish: () => setPublishDialogVisible(false),
-                        },
-                    );
-                }}
+                        { onFinish: () => setPublishDialogVisible(false) },
+                    )
+                }
             />
 
             {exam.publication && (
-                <FlashAlert variant="success">
+                <FlashAlert variant="success" className="mb-3">
                     Nilai ujian ini sudah diterbitkan dan dapat dilihat oleh
                     siswa.
                 </FlashAlert>
@@ -114,164 +140,244 @@ export default function GradingShowPage({ exam, attempts }: GradingShowProps) {
             {attempts.length === 0 ? (
                 <EmptyState
                     title="Belum ada jawaban yang dikumpulkan"
-                    description="Setelah siswa menekan tombol Selesai atau waktu ujian berakhir, hasil pengerjaan akan tampil di sini."
+                    description="Setelah siswa mengumpulkan ujian, jawaban mereka akan tampil di halaman ini."
                 />
             ) : (
-                <div className="d-flex flex-column gap-3">
-                    {attempts.map((a) => (
-                        <CCard key={a.id} className="border-0 shadow-sm">
-                            <CCardHeader className="bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                <div>
-                                    <strong>{a.student_name}</strong>{" "}
-                                    <span className="small text-body-secondary">
-                                        ({a.nis} · {a.class_name})
-                                    </span>
-                                </div>
-                                <div className="d-flex align-items-center gap-2">
-                                    <CBadge color="light" textColor="dark">
-                                        Objektif: {a.objective_score ?? 0}
-                                    </CBadge>
-                                    <CBadge color="light" textColor="dark">
-                                        Esai: {a.essay_score ?? 0}
-                                    </CBadge>
-                                    <CBadge color="primary" className="fs-6">
-                                        Nilai: {a.final_score_100 ?? 0}
-                                    </CBadge>
-                                    <CBadge
-                                        color={
-                                            a.is_fully_graded
-                                                ? "success"
-                                                : "warning"
+                <div className="cbt-grading-list">
+                    {attempts.map((attempt) => {
+                        const isCollapsed = collapsedAttempts.has(attempt.uuid);
+
+                        return (
+                            <CCard
+                                key={attempt.uuid}
+                                className="cbt-grading-student-card"
+                            >
+                                <CCardHeader
+                                    className={`cbt-grading-student-header ${isCollapsed ? "is-collapsed" : ""}`}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-expanded={!isCollapsed}
+                                    onClick={() =>
+                                        setCollapsedAttempts((previous) => {
+                                            const next = new Set(previous);
+                                            if (next.has(attempt.uuid))
+                                                next.delete(attempt.uuid);
+                                            else next.add(attempt.uuid);
+                                            return next;
+                                        })
+                                    }
+                                    onKeyDown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            setCollapsedAttempts((previous) => {
+                                                const next = new Set(previous);
+                                                if (next.has(attempt.uuid))
+                                                    next.delete(attempt.uuid);
+                                                else next.add(attempt.uuid);
+                                                return next;
+                                            });
                                         }
-                                    >
-                                        {a.is_fully_graded
-                                            ? "Lengkap"
-                                            : "Perlu Koreksi Esai"}
-                                    </CBadge>
-                                </div>
-                            </CCardHeader>
-                            {a.essays.length > 0 && (
-                                <CCardBody className="d-flex flex-column gap-3">
-                                    {a.essays.map((es) => (
-                                        <div
-                                            key={es.answer_id}
-                                            className="border rounded-3 p-3"
+                                    }}
+                                >
+                                    <div>
+                                        <strong>{attempt.student_name}</strong>
+                                        <span className="small text-body-secondary">
+                                            {attempt.nis} · {attempt.class_name}
+                                        </span>
+                                    </div>
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <CBadge color="light" textColor="dark">
+                                            Objektif:{" "}
+                                            {attempt.objective_score ?? 0}
+                                        </CBadge>
+                                        <CBadge color="light" textColor="dark">
+                                            Esai: {attempt.essay_score ?? 0}
+                                        </CBadge>
+                                        <CBadge color="primary">
+                                            Nilai:{" "}
+                                            {attempt.final_score_100 ?? 0}
+                                        </CBadge>
+                                        <CBadge
+                                            color={
+                                                attempt.is_fully_graded
+                                                    ? "success"
+                                                    : "warning"
+                                            }
                                         >
-                                            <div className="small fw-semibold text-primary mb-1">
-                                                Esai No. {es.order_number}{" "}
-                                                (Maks: {es.max_weight})
-                                            </div>
-                                            <div className="mb-2">
-                                                {es.stem}
-                                            </div>
-                                            {es.rubric_note && (
-                                                <div className="small text-body-secondary mb-2">
-                                                    <strong>Rubrik:</strong>{" "}
-                                                    {es.rubric_note}
+                                            {attempt.is_fully_graded
+                                                ? "Lengkap"
+                                                : "Perlu koreksi"}
+                                        </CBadge>
+                                    </div>
+                                </CCardHeader>
+
+                                {!isCollapsed && attempt.essays.length > 0 && (
+                                    <CCardBody className="d-flex flex-column gap-3">
+                                        {attempt.essays.map((essay) => (
+                                            <div
+                                                key={essay.answer_id}
+                                                className="cbt-grading-essay-card"
+                                            >
+                                                <div className="cbt-grading-essay-question">
+                                                    <span className="cbt-grading-essay-question-title">
+                                                        Soal esai{" "}
+                                                        {essay.order_number} ·
+                                                        Maksimal{" "}
+                                                        {essay.max_weight}
+                                                    </span>
+                                                    <div className="fw-medium">
+                                                        {essay.stem}
+                                                    </div>
+                                                    {essay.rubric_note && (
+                                                        <div className="small text-body-secondary mt-2">
+                                                            <strong>
+                                                                Petunjuk
+                                                                penilaian:
+                                                            </strong>{" "}
+                                                            {essay.rubric_note}
+                                                        </div>
+                                                    )}
+                                                    <div className="cbt-grading-essay-answer">
+                                                        <span className="cbt-grading-essay-answer-title">
+                                                            Jawaban siswa
+                                                        </span>
+                                                        {essay.answer_text || (
+                                                            <em className="text-body-secondary">
+                                                                Belum ada
+                                                                jawaban.
+                                                            </em>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            )}
-                                            <div className="bg-body-tertiary rounded p-2 mb-3 small">
-                                                <strong>Jawaban Siswa:</strong>{" "}
-                                                {es.answer_text || (
-                                                    <em>(Kosong)</em>
-                                                )}
-                                            </div>
-                                            <CRow className="g-2 align-items-end">
-                                                <CCol sm={3}>
-                                                    <label className="form-label small mb-1">
-                                                        Skor (0–{es.max_weight})
+                                                <div className="cbt-grading-essay-controls">
+                                                    <label className="cbt-grading-essay-control-label">
+                                                        Nilai (0–
+                                                        {essay.max_weight})
                                                     </label>
                                                     <CFormInput
                                                         size="sm"
                                                         type="number"
                                                         step="0.5"
                                                         min="0"
-                                                        max={es.max_weight}
+                                                        max={essay.max_weight}
                                                         value={
                                                             scores[
-                                                                es.answer_id
+                                                                essay.answer_id
                                                             ] ??
                                                             String(
-                                                                es.score ?? "",
+                                                                essay.score ??
+                                                                    "",
                                                             )
                                                         }
-                                                        onChange={(e) =>
+                                                        onChange={(event) => {
                                                             setScores(
-                                                                (prev) => ({
-                                                                    ...prev,
-                                                                    [es.answer_id]:
-                                                                        e.target
+                                                                (previous) => ({
+                                                                    ...previous,
+                                                                    [essay.answer_id]:
+                                                                        event
+                                                                            .target
                                                                             .value,
                                                                 }),
+                                                            );
+                                                            if (
+                                                                saveTimers
+                                                                    .current[
+                                                                    essay
+                                                                        .answer_id
+                                                                ]
                                                             )
-                                                        }
+                                                                window.clearTimeout(
+                                                                    saveTimers
+                                                                        .current[
+                                                                        essay
+                                                                            .answer_id
+                                                                    ],
+                                                                );
+                                                            saveTimers.current[
+                                                                essay.answer_id
+                                                            ] =
+                                                                window.setTimeout(
+                                                                    () =>
+                                                                        saveScore(
+                                                                            {
+                                                                                ...essay,
+                                                                                score: Number(
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                                ),
+                                                                            },
+                                                                        ),
+                                                                    450,
+                                                                );
+                                                        }}
                                                     />
-                                                </CCol>
-                                                <CCol sm={6}>
-                                                    <label className="form-label small mb-1">
-                                                        Catatan Guru
+                                                    <label className="cbt-grading-essay-control-label">
+                                                        Catatan guru
                                                     </label>
-                                                    <CFormInput
-                                                        size="sm"
-                                                        placeholder="Opsional"
+                                                    <CFormTextarea
+                                                        rows={4}
+                                                        placeholder="Tambahkan catatan jika perlu"
                                                         value={
                                                             notes[
-                                                                es.answer_id
+                                                                essay.answer_id
                                                             ] ??
-                                                            es.grader_note ??
+                                                            essay.grader_note ??
                                                             ""
                                                         }
-                                                        onChange={(e) =>
+                                                        onChange={(event) => {
                                                             setNotes(
-                                                                (prev) => ({
-                                                                    ...prev,
-                                                                    [es.answer_id]:
-                                                                        e.target
+                                                                (previous) => ({
+                                                                    ...previous,
+                                                                    [essay.answer_id]:
+                                                                        event
+                                                                            .target
                                                                             .value,
                                                                 }),
+                                                            );
+                                                            if (
+                                                                saveTimers
+                                                                    .current[
+                                                                    essay
+                                                                        .answer_id
+                                                                ]
                                                             )
-                                                        }
+                                                                window.clearTimeout(
+                                                                    saveTimers
+                                                                        .current[
+                                                                        essay
+                                                                            .answer_id
+                                                                    ],
+                                                                );
+                                                            saveTimers.current[
+                                                                essay.answer_id
+                                                            ] =
+                                                                window.setTimeout(
+                                                                    () =>
+                                                                        saveScore(
+                                                                            essay,
+                                                                        ),
+                                                                    700,
+                                                                );
+                                                        }}
                                                     />
-                                                </CCol>
-                                                <CCol sm={3}>
-                                                    <CButton
-                                                        color="primary"
-                                                        size="sm"
-                                                        className="w-100"
-                                                        onClick={() =>
-                                                            router.post(
-                                                                `/grading/answers/${es.answer_id}`,
-                                                                {
-                                                                    score: Number(
-                                                                        scores[
-                                                                            es
-                                                                                .answer_id
-                                                                        ] ??
-                                                                            es.score ??
-                                                                            0,
-                                                                    ),
-                                                                    grader_note:
-                                                                        notes[
-                                                                            es
-                                                                                .answer_id
-                                                                        ] ??
-                                                                        es.grader_note ??
-                                                                        "",
-                                                                    reason: "Koreksi jawaban esai",
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        Simpan Skor
-                                                    </CButton>
-                                                </CCol>
-                                            </CRow>
-                                        </div>
-                                    ))}
-                                </CCardBody>
-                            )}
-                        </CCard>
-                    ))}
+                                                    <span className="cbt-grading-save-state">
+                                                        {savingAnswerId ===
+                                                        essay.answer_id
+                                                            ? "Menyimpan..."
+                                                            : "Tersimpan otomatis"}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </CCardBody>
+                                )}
+                            </CCard>
+                        );
+                    })}
                 </div>
             )}
         </DashboardLayout>

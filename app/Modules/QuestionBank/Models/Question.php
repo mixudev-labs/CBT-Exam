@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QuestionBank\Models;
 
+use App\Concerns\HasRouteUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Question extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'question_bank_id',
         'created_by',

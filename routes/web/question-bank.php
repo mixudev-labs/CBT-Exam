@@ -12,6 +12,7 @@ Route::middleware(['auth', 'role:admin,operator,teacher'])->group(function (): v
         Route::get('/questions', 'index')->name('questions.index');
         Route::post('/questions/banks', 'storeBank')->name('questions.banks.store');
         Route::post('/questions', 'storeQuestion')->name('questions.store');
+        Route::put('/questions/{question}', 'updateQuestion')->name('questions.update');
         Route::delete('/questions/{question}', 'deleteQuestion')->name('questions.destroy');
     });
 

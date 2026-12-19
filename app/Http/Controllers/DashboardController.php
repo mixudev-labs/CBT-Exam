@@ -77,6 +77,8 @@ class DashboardController extends Controller
                 ->get()
                 ->map(static fn (Exam $e): array => [
                     'id' => $e->id,
+                    'uuid' => $e->uuid,
+                    'uuid' => $e->uuid,
                     'title' => $e->title,
                     'subject_name' => $e->subject->name,
                     'status' => $e->status,
@@ -125,6 +127,8 @@ class DashboardController extends Controller
                 ->get()
                 ->map(static fn (Exam $e): array => [
                     'id' => $e->id,
+                    'uuid' => $e->uuid,
+                    'uuid' => $e->uuid,
                     'title' => $e->title,
                     'subject_name' => $e->subject->name,
                     'status' => $e->status,
@@ -149,6 +153,7 @@ class DashboardController extends Controller
 
             $upcomingExams = $sessions->map(static fn (ExamSession $s): array => [
                 'id' => $s->id,
+                'uuid' => $s->uuid,
                 'title' => "{$s->exam->title} — {$s->name}",
                 'subject_name' => $s->room->name ?? 'Ruang belum diatur',
                 'status' => $s->is_active ? 'open' : 'closed',
@@ -172,6 +177,8 @@ class DashboardController extends Controller
                 ->get()
                 ->map(static fn (Exam $e): array => [
                     'id' => $e->id,
+                    'uuid' => $e->uuid,
+                    'uuid' => $e->uuid,
                     'title' => $e->title,
                     'subject_name' => $e->subject->name,
                     'status' => $e->status,

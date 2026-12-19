@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ExamManagement\Models;
 
+use App\Concerns\HasRouteUuid;
 use App\Models\User;
 use App\Modules\ExamDelivery\Models\ExamAttempt;
 use App\Modules\Grading\Models\ResultPublication;
@@ -39,6 +40,13 @@ use Illuminate\Support\Carbon;
  */
 class Exam extends Model
 {
+    use HasRouteUuid;
+
+    public function toRoute(): string
+    {
+        return $this->uuid;
+    }
+
     protected $fillable = [
         'school_id',
         'academic_year_id',

@@ -93,7 +93,7 @@ class QuestionImportController extends Controller
             return back()->with('error', $batch->error_summary ?? 'Dokumen gagal dibaca.');
         }
 
-        return redirect()->route('question-imports.preview', $batch->id)
+        return redirect()->route('question-imports.preview', $batch)
             ->with('success', "Berhasil membaca {$batch->total_rows} item. Silakan periksa sebelum disimpan ke Bank Soal.");
     }
 
@@ -161,7 +161,7 @@ class QuestionImportController extends Controller
         $draftOnly = (bool) $request->boolean('draft_only');
         $count = $this->importService->commitBatch($batch, $user, $draftOnly);
 
-        return redirect()->route('questions.index', ['bank_id' => $batch->question_bank_id])
+        return redirect()->route('questions.index', ['bank_id' => $batch->questionBank->uuid])
             ->with('success', "{$count} soal berhasil disimpan ke Bank Soal.");
     }
 

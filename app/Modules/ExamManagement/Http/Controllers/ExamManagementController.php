@@ -91,7 +91,7 @@ class ExamManagementController extends Controller
             'status' => 'draft',
         ]));
 
-        return redirect()->route('exams.manage', $exam->id)
+        return redirect()->route('exams.manage', $exam)
             ->with('success', 'Draft ujian berhasil dibuat. Lanjutkan memilih soal, jadwal, dan peserta.');
     }
 

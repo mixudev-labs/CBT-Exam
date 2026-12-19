@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QuestionBank\Models;
 
+use App\Concerns\HasRouteUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,8 @@ use Illuminate\Support\Carbon;
  */
 class QuestionImportBatch extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'school_id',
         'question_bank_id',

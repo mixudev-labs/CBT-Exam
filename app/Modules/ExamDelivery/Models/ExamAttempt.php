@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ExamDelivery\Models;
 
+use App\Concerns\HasRouteUuid;
 use App\Modules\ExamManagement\Models\Exam;
 use App\Modules\ExamManagement\Models\ExamSession;
 use App\Modules\SchoolAdministration\Models\Student;
@@ -37,6 +38,8 @@ use Illuminate\Support\Carbon;
  */
 class ExamAttempt extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'exam_id',
         'exam_session_id',

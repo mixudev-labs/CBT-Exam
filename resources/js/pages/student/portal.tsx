@@ -28,6 +28,7 @@ interface StudentPortalProps {
     } | null;
     attempt: {
         id: number;
+        uuid: string;
         status: string;
         started_at: string;
         deadline_at: string;
@@ -45,7 +46,7 @@ export default function StudentPortal({
 
     const handleStartOrResume = () => {
         if (attempt && attempt.status === "in_progress") {
-            router.visit(`/student/exam/${attempt.id}`);
+            router.visit(`/student/exam/${attempt.uuid}`);
             return;
         }
         router.post("/student/start");

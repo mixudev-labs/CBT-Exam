@@ -40,7 +40,11 @@ class QuestionBankController extends Controller
         }
 
         $banks = $banksQuery->latest()->get();
-        $selectedBankId = $request->query('bank_id') ? (int) $request->query('bank_id') : ($banks->first()?->id);
+        $selectedBankUuid = (string) $request->query('bank_id', '');
+        $selectedBank = $selectedBankUuid !== ''
+            ? $banks->firstWhere('uuid', $selectedBankUuid)
+            : $banks->first();
+        $selectedBankId = $selectedBank?->id;
         $search = trim((string) $request->query('search', ''));
         $typeFilter = trim((string) $request->query('type', ''));
 
@@ -92,7 +96,7 @@ class QuestionBankController extends Controller
             'owner_id' => $request->user()->id,
         ]));
 
-        return redirect()->route('questions.index', ['bank_id' => $bank->id])
+        return redirect()->route('questions.index', ['bank_id' => $bank->uuid])
             ->with('success', "Bank soal \"{$bank->name}\" berhasil dibuat.");
     }
 
@@ -184,6 +188,55 @@ class QuestionBankController extends Controller
                 ? 'Soal disimpan sebagai draft karena kunci jawaban belum dipilih.'
                 : 'Soal berhasil disimpan ke Bank Soal.',
         );
+    }
+
+    public function updateQuestion(Request $request, Question $question): RedirectResponse
+    {
+        $user = $request->user();
+        $bank = $question->questionBank;
+        abort_if($bank->school_id !== $user->school_id, 403);
+        abort_if(! $user->isAdminOrOperator() && $bank->owner_id !== $user->id, 403);
+
+        $validated = $request->validate([
+            'stem' => ['required', 'string', 'max:5000'],
+            'topic' => ['nullable', 'string', 'max:120'],
+            'difficulty' => ['required', 'in:easy,medium,hard'],
+            'default_weight' => ['required', 'numeric', 'min:0.5', 'max:100'],
+            'expected_answer_text' => ['nullable', 'string', 'max:2000'],
+            'correct_option_key' => ['nullable', 'string', 'max:5'],
+            'options' => ['nullable', 'array'],
+            'options.*.key' => ['required_with:options', 'string', 'max:5'],
+            'options.*.content' => ['required_with:options', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($question, $validated): void {
+            $question->update([
+                'stem' => $validated['stem'],
+                'topic' => $validated['topic'] ?? null,
+                'difficulty' => $validated['difficulty'],
+                'default_weight' => (float) $validated['default_weight'],
+                'expected_answer_text' => $validated['expected_answer_text'] ?? null,
+                'version' => $question->version + 1,
+            ]);
+
+            if ($question->question_type === 'single_choice' && array_key_exists('options', $validated)) {
+                $question->options()->delete();
+                $correctKey = strtoupper((string) ($validated['correct_option_key'] ?? ''));
+                foreach ($validated['options'] as $index => $option) {
+                    $key = strtoupper(trim($option['key']));
+                    $question->options()->create([
+                        'option_key' => $key,
+                        'content' => trim($option['content']),
+                        'is_correct' => $key === $correctKey,
+                        'sort_order' => $index + 1,
+                    ]);
+                }
+            }
+        });
+
+        $this->auditLogger->record('question.updated', $user, 'Question', $question->id, 'Memperbarui soal.', request: $request);
+
+        return back()->with('success', 'Soal berhasil diperbarui.');
     }
 
     public function deleteQuestion(Request $request, Question $question): RedirectResponse

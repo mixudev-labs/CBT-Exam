@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QuestionBank\Models;
 
+use App\Concerns\HasRouteUuid;
 use App\Models\User;
 use App\Modules\SchoolAdministration\Models\Subject;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class QuestionBank extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'school_id',
         'subject_id',

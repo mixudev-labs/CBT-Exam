@@ -26,7 +26,7 @@ import {
     CTableRow,
 } from "@coreui/react";
 import CIcon from "@coreui/icons-react";
-import { cilCloudUpload, cilPlus, cilTrash } from "@coreui/icons";
+import { cilCloudUpload, cilPlus, cilPencil, cilTrash } from "@coreui/icons";
 import { DashboardLayout } from "@/app/layouts/DashboardLayout";
 import { EmptyState } from "@/shared/ui/coreui/EmptyState";
 import { ConfirmDialog } from "@/shared/ui/coreui/ConfirmDialog";
@@ -34,6 +34,7 @@ import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 
 interface BankItem {
     id: number;
+    uuid: string;
     name: string;
     grade_level: string | null;
     subject: { id: number; name: string };
@@ -43,6 +44,7 @@ interface BankItem {
 
 interface QuestionItem {
     id: number;
+    uuid: string;
     question_type: string;
     stem: string;
     topic: string | null;
@@ -85,6 +87,7 @@ export default function QuestionsPage({
     const [deleteQuestionId, setDeleteQuestionId] = useState<number | null>(
         null,
     );
+    const [editQuestionId, setEditQuestionId] = useState<number | null>(null);
 
     const bankForm = useForm({
         subject_id: subjects[0]?.id ? String(subjects[0].id) : "",
@@ -111,7 +114,35 @@ export default function QuestionsPage({
         ],
     });
 
+    const editForm = useForm({
+        stem: "",
+        topic: "",
+        difficulty: "medium",
+        default_weight: "1",
+        expected_answer_text: "",
+        correct_option_key: "",
+        options: [] as Array<{ key: string; content: string }>,
+    });
+
     const rows = Array.isArray(questions) ? questions : questions.data;
+
+    const openEditQuestion = (question: QuestionItem): void => {
+        setEditQuestionId(question.id);
+        editForm.setData({
+            stem: question.stem,
+            topic: question.topic ?? "",
+            difficulty: question.difficulty,
+            default_weight: String(question.default_weight),
+            expected_answer_text: question.expected_answer_text ?? "",
+            correct_option_key:
+                question.options.find((option) => option.is_correct)
+                    ?.option_key ?? "",
+            options: question.options.map((option) => ({
+                key: option.option_key,
+                content: option.content,
+            })),
+        });
+    };
 
     const handleCreateBank = (e: React.FormEvent) => {
         e.preventDefault();
@@ -202,7 +233,7 @@ export default function QuestionsPage({
                                 {banks.map((bank) => (
                                     <Link
                                         key={bank.id}
-                                        href={`/questions?bank_id=${bank.id}`}
+                                        href={`/questions?bank_id=${bank.uuid}`}
                                         className={`list-group-item list-group-item-action ${
                                             selectedBankId === bank.id
                                                 ? "active"
@@ -356,6 +387,23 @@ export default function QuestionsPage({
                                                         </CTableDataCell>
                                                         <CTableDataCell className="text-end">
                                                             <CButton
+                                                                color="primary"
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() =>
+                                                                    openEditQuestion(
+                                                                        q,
+                                                                    )
+                                                                }
+                                                                aria-label="Edit soal"
+                                                            >
+                                                                <CIcon
+                                                                    icon={
+                                                                        cilPencil
+                                                                    }
+                                                                />
+                                                            </CButton>
+                                                            <CButton
                                                                 color="danger"
                                                                 variant="ghost"
                                                                 size="sm"
@@ -384,6 +432,90 @@ export default function QuestionsPage({
                     </CCol>
                 </CRow>
             )}
+
+            <CModal
+                visible={editQuestionId !== null}
+                onClose={() => setEditQuestionId(null)}
+            >
+                <CForm
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        const question = rows.find(
+                            (item) => item.id === editQuestionId,
+                        );
+                        if (!question) return;
+                        editForm.put(`/questions/${question.uuid}`, {
+                            onFinish: () => setEditQuestionId(null),
+                        });
+                    }}
+                >
+                    <CModalHeader>
+                        <CModalTitle>Edit Soal</CModalTitle>
+                    </CModalHeader>
+                    <CModalBody>
+                        {(() => {
+                            const question = rows.find(
+                                (item) => item.id === editQuestionId,
+                            );
+                            if (!question) return null;
+                            return (
+                                <>
+                                    <CFormLabel>Teks pertanyaan</CFormLabel>
+                                    <CFormTextarea
+                                        rows={5}
+                                        value={editForm.data.stem}
+                                        onChange={(event) =>
+                                            editForm.setData(
+                                                "stem",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <CFormLabel className="mt-3">
+                                        Topik / Bab
+                                    </CFormLabel>
+                                    <CFormInput
+                                        value={editForm.data.topic}
+                                        onChange={(event) =>
+                                            editForm.setData(
+                                                "topic",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <CFormLabel className="mt-3">
+                                        Bobot nilai
+                                    </CFormLabel>
+                                    <CFormInput
+                                        type="number"
+                                        min="0.5"
+                                        step="0.5"
+                                        value={editForm.data.default_weight}
+                                        onChange={(event) =>
+                                            editForm.setData(
+                                                "default_weight",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </>
+                            );
+                        })()}
+                    </CModalBody>
+                    <CModalFooter>
+                        <CButton
+                            color="secondary"
+                            variant="outline"
+                            onClick={() => setEditQuestionId(null)}
+                        >
+                            Batal
+                        </CButton>
+                        <CButton type="submit" color="primary">
+                            Simpan perubahan
+                        </CButton>
+                    </CModalFooter>
+                </CForm>
+            </CModal>
 
             <ConfirmDialog
                 visible={deleteQuestionId !== null}

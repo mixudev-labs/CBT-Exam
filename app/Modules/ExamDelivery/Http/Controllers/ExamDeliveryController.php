@@ -66,6 +66,7 @@ class ExamDeliveryController extends Controller
             ],
             'session' => $session ? [
                 'id' => $session->id,
+                'uuid' => $session->uuid,
                 'name' => $session->name,
                 'starts_at' => $session->starts_at->toIso8601String(),
                 'ends_at' => $session->ends_at->toIso8601String(),
@@ -77,6 +78,7 @@ class ExamDeliveryController extends Controller
             ] : null,
             'attempt' => $attempt ? [
                 'id' => $attempt->id,
+                'uuid' => $attempt->uuid,
                 'status' => $attempt->status,
                 'started_at' => $attempt->started_at->toIso8601String(),
                 'deadline_at' => $attempt->deadline_at->toIso8601String(),
@@ -107,7 +109,7 @@ class ExamDeliveryController extends Controller
         $attempt = $this->lifecycleService->startOrResume($session->exam, $session, $student);
         $candidate->update(['attendance_status' => 'present']);
 
-        return redirect()->route('student.exam', $attempt->id);
+        return redirect()->route('student.exam', $attempt);
     }
 
     public function runner(Request $request, ExamAttempt $attempt): Response|RedirectResponse

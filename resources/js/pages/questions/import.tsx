@@ -31,9 +31,15 @@ import { FlashAlert } from "@/shared/ui/coreui/FlashAlert";
 import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 
 interface ImportIndexProps {
-    banks: Array<{ id: number; name: string; subject: { name: string } }>;
+    banks: Array<{
+        id: number;
+        uuid: string;
+        name: string;
+        subject: { name: string };
+    }>;
     batches: Array<{
         id: number;
+        uuid: string;
         original_filename: string;
         file_type: string;
         status: string;
@@ -377,7 +383,7 @@ export default function QuestionImportPage({
                                         </CTableDataCell>
                                         <CTableDataCell className="text-end">
                                             <Link
-                                                href={`/question-imports/${batch.id}/preview`}
+                                                href={`/question-imports/${batch.uuid}/preview`}
                                                 className="btn btn-sm btn-outline-primary"
                                             >
                                                 Periksa

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ExamManagement\Models;
 
+use App\Concerns\HasRouteUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ExamQuestion extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'exam_id',
         'source_question_id',
@@ -88,6 +91,7 @@ class ExamQuestion extends Model
 
         return [
             'id' => $this->id,
+            'uuid' => $this->uuid,
             'order_number' => $this->order_number,
             'question_type' => $this->question_type,
             'stem' => $this->stem,

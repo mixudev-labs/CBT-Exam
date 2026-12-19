@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ExamDelivery\Models;
 
+use App\Concerns\HasRouteUuid;
 use App\Modules\ExamManagement\Models\ExamQuestion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,8 @@ use Illuminate\Support\Carbon;
  */
 class AttemptAnswer extends Model
 {
+    use HasRouteUuid;
+
     protected $fillable = [
         'attempt_id',
         'exam_question_id',

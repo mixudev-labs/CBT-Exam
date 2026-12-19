@@ -44,6 +44,7 @@ interface StudentQuestionOption {
 
 interface StudentQuestion {
     id: number;
+    uuid: string;
     order_number: number;
     question_type: "single_choice" | "true_false" | "short_answer" | "essay";
     stem: string;
@@ -63,6 +64,7 @@ interface StudentQuestion {
 interface ExamRunnerProps {
     attempt: {
         id: number;
+        uuid: string;
         status: string;
         started_at: string;
         deadline_at: string;
@@ -187,7 +189,7 @@ export default function ExamRunner({
                     }>;
                     server_now: string;
                 };
-            }>(`/api/v1/attempts/${attempt.id}/sync`, {
+            }>(`/api/v1/attempts/${attempt.uuid}/sync`, {
                 method: "POST",
                 body: { operations: pending },
             });
@@ -242,7 +244,7 @@ export default function ExamRunner({
                         deadline_at: string;
                     };
                 }>(
-                    `/api/v1/attempts/${attempt.id}/answers/${op.exam_question_id}`,
+                    `/api/v1/attempts/${attempt.uuid}/answers/${questions.find((question) => question.id === op.exam_question_id)?.uuid}`,
                     {
                         method: "PUT",
                         body: {
@@ -351,7 +353,7 @@ export default function ExamRunner({
             );
             setRemainingSeconds(left);
             if (left === 0) {
-                void apiRequest(`/api/v1/attempts/${attempt.id}/submit`, {
+                void apiRequest(`/api/v1/attempts/${attempt.uuid}/submit`, {
                     method: "POST",
                     body: { client_operation_id: submitOpIdRef.current },
                 }).finally(() => {
@@ -426,7 +428,7 @@ export default function ExamRunner({
         try {
             // Pastikan tidak ada perubahan lokal tertinggal
             await flushPendingOperations();
-            await apiRequest(`/api/v1/attempts/${attempt.id}/submit`, {
+            await apiRequest(`/api/v1/attempts/${attempt.uuid}/submit`, {
                 method: "POST",
                 body: { client_operation_id: submitOpIdRef.current },
             });
@@ -445,7 +447,7 @@ export default function ExamRunner({
             return;
         }
         try {
-            await apiRequest(`/api/v1/attempts/${attempt.id}/help-request`, {
+            await apiRequest(`/api/v1/attempts/${attempt.uuid}/help-request`, {
                 method: "POST",
                 body: { description: helpText.trim() },
             });
