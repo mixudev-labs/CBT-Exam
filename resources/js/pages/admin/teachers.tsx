@@ -1,25 +1,12 @@
-import { useForm } from '@inertiajs/react';
-import {
-    CBadge,
-    CButton,
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCol,
-    CForm,
-    CFormInput,
-    CFormLabel,
-    CFormSelect,
-    CRow,
-    CTable,
-    CTableBody,
-    CTableDataCell,
-    CTableHead,
-    CTableHeaderCell,
-    CTableRow,
-} from '@coreui/react';
-import { DashboardLayout } from '@/app/layouts/DashboardLayout';
-import { ROLE_LABELS, type UserRole } from '@/app/navigation/roleNavigation';
+import { useForm } from "@inertiajs/react";
+import { CBadge, CForm, CFormInput, CFormSelect } from "@coreui/react";
+import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { AppButton } from "@/shared/ui/coreui/AppButton";
+import { DataTable } from "@/shared/ui/coreui/DataTable";
+import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { FormField } from "@/shared/ui/coreui/FormField";
+import { PageHeader } from "@/shared/ui/coreui/PageHeader";
+import { ROLE_LABELS, type UserRole } from "@/app/navigation/roleNavigation";
 
 interface TeachersProps {
     staff: Array<{
@@ -34,111 +21,172 @@ interface TeachersProps {
 
 export default function TeachersPage({ staff }: TeachersProps) {
     const form = useForm({
-        name: '',
-        email: '',
-        role: 'teacher',
-        password: '',
-        nip: '',
+        name: "",
+        email: "",
+        role: "teacher",
+        password: "",
+        nip: "",
     });
 
     return (
-        <DashboardLayout title="Guru & Staf" breadcrumbs={[{ label: 'Guru & Staf' }]}>
-            <h1 className="h4 fw-bold mb-4">Guru, Operator &amp; Pengawas</h1>
-            <CRow className="g-4">
-                <CCol lg={4}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardHeader className="bg-transparent fw-semibold">Tambah Akun Staf</CCardHeader>
-                        <CCardBody>
+        <DashboardLayout
+            title="Guru & Staf"
+            breadcrumbs={[{ label: "Guru & Staf" }]}
+        >
+            <PageHeader
+                eyebrow="DATA SEKOLAH"
+                title="Guru, operator, dan pengawas"
+                description="Buat dan kelola akun staf yang membantu pelaksanaan ujian."
+            />
+            <div className="row g-4">
+                <div className="col-lg-4">
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-header bg-transparent fw-semibold">
+                            Tambah akun staf
+                        </div>
+                        <div className="card-body">
                             <CForm
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    form.post('/admin/teachers', {
-                                        onSuccess: () => form.reset('name', 'email', 'password', 'nip'),
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    form.post("/admin/teachers", {
+                                        onSuccess: () =>
+                                            form.reset(
+                                                "name",
+                                                "email",
+                                                "password",
+                                                "nip",
+                                            ),
                                     });
                                 }}
                             >
-                                <div className="mb-2">
-                                    <CFormLabel>Nama Lengkap</CFormLabel>
+                                <FormField label="Nama lengkap" required>
                                     <CFormInput
                                         value={form.data.name}
-                                        onChange={(e) => form.setData('name', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "name",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-2">
-                                    <CFormLabel>Email</CFormLabel>
+                                </FormField>
+                                <FormField label="Email" required>
                                     <CFormInput
                                         type="email"
                                         value={form.data.email}
-                                        onChange={(e) => form.setData('email', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "email",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-2">
-                                    <CFormLabel>Peran</CFormLabel>
+                                </FormField>
+                                <FormField label="Peran" required>
                                     <CFormSelect
                                         value={form.data.role}
-                                        onChange={(e) => form.setData('role', e.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "role",
+                                                event.target.value,
+                                            )
+                                        }
                                     >
                                         <option value="teacher">Guru</option>
-                                        <option value="proctor">Pengawas Ujian</option>
-                                        <option value="operator">Operator Sekolah</option>
-                                        <option value="principal">Kepala Sekolah</option>
-                                        <option value="admin">Administrator Sekolah</option>
+                                        <option value="proctor">
+                                            Pengawas ujian
+                                        </option>
+                                        <option value="operator">
+                                            Operator sekolah
+                                        </option>
+                                        <option value="principal">
+                                            Kepala sekolah
+                                        </option>
+                                        <option value="admin">
+                                            Administrator sekolah
+                                        </option>
                                     </CFormSelect>
-                                </div>
-                                <div className="mb-2">
-                                    <CFormLabel>NIP (opsional)</CFormLabel>
+                                </FormField>
+                                <FormField label="NIP" hint="Opsional">
                                     <CFormInput
                                         value={form.data.nip}
-                                        onChange={(e) => form.setData('nip', e.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "nip",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Kata Sandi Awal (min. 8 karakter)</CFormLabel>
+                                </FormField>
+                                <FormField
+                                    label="Kata sandi awal"
+                                    hint="Minimal 8 karakter"
+                                    required
+                                >
                                     <CFormInput
                                         type="password"
                                         value={form.data.password}
-                                        onChange={(e) => form.setData('password', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "password",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <CButton type="submit" color="primary" className="w-100">
-                                    Buat Akun
-                                </CButton>
+                                </FormField>
+                                <AppButton
+                                    type="submit"
+                                    color="primary"
+                                    className="w-100"
+                                    busy={form.processing}
+                                    busyLabel="Membuat akun..."
+                                >
+                                    Buat akun
+                                </AppButton>
                             </CForm>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-                <CCol lg={8}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardBody>
-                            <CTable hover responsive className="align-middle mb-0">
-                                <CTableHead>
-                                    <CTableRow>
-                                        <CTableHeaderCell>Nama</CTableHeaderCell>
-                                        <CTableHeaderCell>Email</CTableHeaderCell>
-                                        <CTableHeaderCell>Peran</CTableHeaderCell>
-                                        <CTableHeaderCell>NIP</CTableHeaderCell>
-                                    </CTableRow>
-                                </CTableHead>
-                                <CTableBody>
-                                    {staff.map((u) => (
-                                        <CTableRow key={u.id}>
-                                            <CTableDataCell className="fw-semibold">{u.name}</CTableDataCell>
-                                            <CTableDataCell>{u.email}</CTableDataCell>
-                                            <CTableDataCell>
-                                                <CBadge color="primary">{ROLE_LABELS[u.role] ?? u.role}</CBadge>
-                                            </CTableDataCell>
-                                            <CTableDataCell>{u.teacher_profile?.nip ?? '-'}</CTableDataCell>
-                                        </CTableRow>
-                                    ))}
-                                </CTableBody>
-                            </CTable>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-            </CRow>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-lg-8">
+                    <DataTable
+                        rows={staff}
+                        rowKey={(row) => row.id}
+                        empty={
+                            <EmptyState
+                                title="Belum ada akun staf"
+                                description="Buat akun guru, operator, atau pengawas untuk mulai membagi tugas."
+                            />
+                        }
+                        columns={[
+                            {
+                                key: "name",
+                                label: "Nama",
+                                render: (row) => <strong>{row.name}</strong>,
+                            },
+                            {
+                                key: "email",
+                                label: "Email",
+                                render: (row) => row.email,
+                            },
+                            {
+                                key: "role",
+                                label: "Peran",
+                                render: (row) => (
+                                    <CBadge color="primary">
+                                        {ROLE_LABELS[row.role] ?? row.role}
+                                    </CBadge>
+                                ),
+                            },
+                            {
+                                key: "nip",
+                                label: "NIP",
+                                render: (row) =>
+                                    row.teacher_profile?.nip ?? "-",
+                            },
+                        ]}
+                    />
+                </div>
+            </div>
         </DashboardLayout>
     );
 }

@@ -59,4 +59,10 @@ Target awal shared hosting. Jangan mengasumsikan Redis, Supervisor, Docker, Node
 
 ## Aturan penting bagi AI agent
 
+- Baca `docs/AI_AGENT_GUIDE.md` sebelum mengubah kode.
+- Untuk halaman React yang besar, pecah berdasarkan tanggung jawab UI ke `components/` dekat halaman; jangan membuat satu file halaman raksasa.
+- Gunakan komponen global yang sudah ada sebelum membuat komponen baru.
+- Untuk controller/service PHP yang panjang, pertahankan batas modul dan pindahkan operasi domain ke Action/Service yang dapat diuji.
+- Setelah perubahan, jalankan pemeriksaan TypeScript, test Pest, Pint, dan build frontend yang relevan.
+
 Jangan mengubah keputusan arsitektur atau aturan bisnis tanpa menjelaskan dampaknya dan memperbarui dokumen. Jangan mengklaim kapasitas 1.000 siswa sebelum load test. Jangan menampilkan jawaban sebagai tersimpan sebelum server mengonfirmasi commit. Jangan mengirim kunci jawaban ke client siswa. Ikuti `docs/AI_AGENT_GUIDE.md`.

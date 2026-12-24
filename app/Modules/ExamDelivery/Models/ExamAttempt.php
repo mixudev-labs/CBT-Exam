@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property string $uuid
  * @property int $exam_id
  * @property int|null $exam_session_id
  * @property int $student_id

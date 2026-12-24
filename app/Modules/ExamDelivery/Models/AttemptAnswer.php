@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property string $uuid
  * @property int $attempt_id
  * @property int $exam_question_id
  * @property string|null $selected_option_key

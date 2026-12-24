@@ -1,23 +1,11 @@
-import { useForm } from '@inertiajs/react';
-import {
-    CButton,
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCol,
-    CForm,
-    CFormInput,
-    CFormLabel,
-    CFormSelect,
-    CRow,
-    CTable,
-    CTableBody,
-    CTableDataCell,
-    CTableHead,
-    CTableHeaderCell,
-    CTableRow,
-} from '@coreui/react';
-import { DashboardLayout } from '@/app/layouts/DashboardLayout';
+import { useForm } from "@inertiajs/react";
+import { CForm, CFormInput, CFormSelect } from "@coreui/react";
+import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { AppButton } from "@/shared/ui/coreui/AppButton";
+import { DataTable } from "@/shared/ui/coreui/DataTable";
+import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { FormField } from "@/shared/ui/coreui/FormField";
+import { PageHeader } from "@/shared/ui/coreui/PageHeader";
 
 interface ClassesProps {
     classes: Array<{
@@ -32,90 +20,132 @@ interface ClassesProps {
 
 export default function ClassesPage({ classes }: ClassesProps) {
     const form = useForm({
-        grade_level: 'X',
-        name: '',
-        major: '',
-        homeroom_teacher: '',
+        grade_level: "X",
+        name: "",
+        major: "",
+        homeroom_teacher: "",
     });
 
     return (
-        <DashboardLayout title="Kelas & Rombel" breadcrumbs={[{ label: 'Kelas & Rombel' }]}>
-            <h1 className="h4 fw-bold mb-4">Kelas &amp; Rombongan Belajar</h1>
-            <CRow className="g-4">
-                <CCol lg={4}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardHeader className="bg-transparent fw-semibold">Tambah Kelas</CCardHeader>
-                        <CCardBody>
+        <DashboardLayout
+            title="Kelas & Rombel"
+            breadcrumbs={[{ label: "Kelas & Rombel" }]}
+        >
+            <PageHeader
+                eyebrow="DATA SEKOLAH"
+                title="Kelas & rombongan belajar"
+                description="Atur daftar kelas dan jumlah siswa untuk pelaksanaan ujian."
+            />
+            <div className="row g-4">
+                <div className="col-lg-4">
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-header bg-transparent fw-semibold">
+                            Tambah kelas
+                        </div>
+                        <div className="card-body">
                             <CForm
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    form.post('/admin/classes', {
-                                        onSuccess: () => form.reset('name', 'major', 'homeroom_teacher'),
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    form.post("/admin/classes", {
+                                        onSuccess: () =>
+                                            form.reset(
+                                                "name",
+                                                "major",
+                                                "homeroom_teacher",
+                                            ),
                                     });
                                 }}
                             >
-                                <div className="mb-3">
-                                    <CFormLabel>Tingkat</CFormLabel>
+                                <FormField label="Tingkat" required>
                                     <CFormSelect
                                         value={form.data.grade_level}
-                                        onChange={(e) => form.setData('grade_level', e.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "grade_level",
+                                                event.target.value,
+                                            )
+                                        }
                                     >
                                         <option value="X">Kelas X</option>
                                         <option value="XI">Kelas XI</option>
                                         <option value="XII">Kelas XII</option>
                                     </CFormSelect>
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Nama Kelas</CFormLabel>
+                                </FormField>
+                                <FormField label="Nama kelas" required>
                                     <CFormInput
                                         placeholder="Contoh: X-B atau XI IPA 2"
                                         value={form.data.name}
-                                        onChange={(e) => form.setData('name', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "name",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Jurusan / Program</CFormLabel>
+                                </FormField>
+                                <FormField
+                                    label="Jurusan / program"
+                                    hint="Boleh dikosongkan"
+                                >
                                     <CFormInput
-                                        placeholder="Opsional"
+                                        placeholder="Contoh: IPA"
                                         value={form.data.major}
-                                        onChange={(e) => form.setData('major', e.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "major",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <CButton type="submit" color="primary" className="w-100">
-                                    Simpan Kelas
-                                </CButton>
+                                </FormField>
+                                <AppButton
+                                    type="submit"
+                                    color="primary"
+                                    className="w-100"
+                                    busy={form.processing}
+                                    busyLabel="Menyimpan..."
+                                >
+                                    Simpan kelas
+                                </AppButton>
                             </CForm>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-                <CCol lg={8}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardBody>
-                            <CTable hover responsive className="align-middle mb-0">
-                                <CTableHead>
-                                    <CTableRow>
-                                        <CTableHeaderCell>Tingkat</CTableHeaderCell>
-                                        <CTableHeaderCell>Nama Kelas</CTableHeaderCell>
-                                        <CTableHeaderCell>Jurusan</CTableHeaderCell>
-                                        <CTableHeaderCell>Jumlah Siswa</CTableHeaderCell>
-                                    </CTableRow>
-                                </CTableHead>
-                                <CTableBody>
-                                    {classes.map((c) => (
-                                        <CTableRow key={c.id}>
-                                            <CTableDataCell>{c.grade_level}</CTableDataCell>
-                                            <CTableDataCell className="fw-semibold">{c.name}</CTableDataCell>
-                                            <CTableDataCell>{c.major ?? '-'}</CTableDataCell>
-                                            <CTableDataCell>{c.students_count}</CTableDataCell>
-                                        </CTableRow>
-                                    ))}
-                                </CTableBody>
-                            </CTable>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-            </CRow>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-lg-8">
+                    <DataTable
+                        rows={classes}
+                        rowKey={(row) => row.id}
+                        empty={
+                            <EmptyState
+                                title="Belum ada kelas"
+                                description="Tambahkan kelas pertama untuk mulai mengatur peserta ujian."
+                            />
+                        }
+                        columns={[
+                            {
+                                key: "grade",
+                                label: "Tingkat",
+                                render: (row) => row.grade_level,
+                            },
+                            {
+                                key: "name",
+                                label: "Nama kelas",
+                                render: (row) => <strong>{row.name}</strong>,
+                            },
+                            {
+                                key: "major",
+                                label: "Jurusan",
+                                render: (row) => row.major ?? "-",
+                            },
+                            {
+                                key: "students",
+                                label: "Jumlah siswa",
+                                render: (row) => row.students_count,
+                            },
+                        ]}
+                    />
+                </div>
+            </div>
         </DashboardLayout>
     );
 }

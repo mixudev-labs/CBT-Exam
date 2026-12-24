@@ -48,6 +48,14 @@ export default defineConfig({
             ],
         },
     },
+    ssr: {
+        noExternal: [
+            '@coreui/icons-react',
+            '@coreui/react',
+            '@coreui/react-chartjs',
+            '@coreui/chartjs',
+        ],
+    },
     lint: {
         ignorePatterns: [
             'vendor/**',

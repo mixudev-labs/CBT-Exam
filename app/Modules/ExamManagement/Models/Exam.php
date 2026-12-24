@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property string $uuid
  * @property int $school_id
  * @property int|null $academic_year_id
  * @property int $subject_id
@@ -132,7 +133,7 @@ class Exam extends Model
      */
     public function sessions(): HasMany
     {
-        return $this->hasMany(ExamSession::class)->orderBy('starts_at');
+        return $this->hasMany(ExamSession::class)->orderBy('starts_at')->orderBy('id');
     }
 
     /**

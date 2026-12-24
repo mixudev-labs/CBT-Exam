@@ -40,6 +40,12 @@ Folder `coreui-react-v1.0.1` adalah sumber UI dashboard yang wajib ditemukan, di
 - Buat adapter/cache/queue yang dapat diganti ketika migrasi ke VPS.
 - Gunakan Bahasa Indonesia pada UI dan pesan error.
 - Buat modul dan file berukuran wajar; hindari satu file raksasa.
+- Pisahkan komponen React ketika halaman memiliki beberapa area tugas mandiri: header, sidebar, toolbar, tabel, card item, modal, dan form. Gunakan folder `components/` di dekat halaman/modul sebagai batas pertama sebelum membuat abstraksi global.
+- Komponen reusable global hanya untuk pola yang benar-benar berulang, seperti `FlashAlert`, `FlashToast`, `ConfirmDialog`, layout, status badge, dan navigasi.
+- Satu komponen sebaiknya memiliki satu tanggung jawab visual dan interaksi. State halaman tetap di parent; state input atau presentasi lokal boleh berada di child bila tidak dipakai lintas area.
+- Jangan memecah kode hanya berdasarkan jumlah baris. Pecah ketika ada batas domain, pola berulang, atau bagian yang dapat diuji/digunakan ulang secara mandiri.
+- Backend controller hanya mengoordinasikan request, otorisasi, validasi, operasi domain, dan response. Pindahkan operasi bisnis yang panjang atau dapat dipakai ulang ke Action/Service di modul terkait.
+- Setelah modularisasi, jalankan `npm run types:check`, `php artisan test --compact`, `vendor/bin/pint --format agent`, dan `npm run build`.
 - Komentar kode ditulis dalam Bahasa Indonesia bila membantu menjelaskan aturan bisnis yang tidak jelas.
 
 ## 3. Aturan yang tidak boleh dilanggar

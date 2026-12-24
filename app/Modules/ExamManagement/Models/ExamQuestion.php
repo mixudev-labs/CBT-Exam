@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * answer_key_json bersifat RAHASIA dan disembunyikan dari serialisasi default.
  *
  * @property int $id
+ * @property string $uuid
  * @property int $exam_id
  * @property int|null $source_question_id
  * @property int $order_number

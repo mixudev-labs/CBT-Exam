@@ -45,7 +45,10 @@ class DashboardController extends Controller
                 'subjects' => Subject::query()->where('school_id', $schoolId)->count(),
                 'questions' => Question::query()->whereHas('questionBank', static fn ($q) => $q->where('school_id', $schoolId))->count(),
                 'active_exams' => Exam::query()->where('school_id', $schoolId)->whereIn('status', ['published', 'open'])->count(),
-                'open_incidents' => Incident::query()->where('status', '!=', 'resolved')->count(),
+                'open_incidents' => Incident::query()
+                    ->where('status', '!=', 'resolved')
+                    ->whereHas('session.exam', static fn ($q) => $q->where('school_id', $schoolId))
+                    ->count(),
             ];
 
             $pendingImports = QuestionImportBatch::query()
@@ -70,7 +73,8 @@ class DashboardController extends Controller
             }
 
             $upcomingExams = Exam::query()
-                ->with(['subject', 'sessions'])
+                ->with(['subject:id,name'])
+                ->withCount('sessions')
                 ->where('school_id', $schoolId)
                 ->latest()
                 ->limit(6)
@@ -78,12 +82,11 @@ class DashboardController extends Controller
                 ->map(static fn (Exam $e): array => [
                     'id' => $e->id,
                     'uuid' => $e->uuid,
-                    'uuid' => $e->uuid,
                     'title' => $e->title,
                     'subject_name' => $e->subject->name,
                     'status' => $e->status,
                     'duration_minutes' => $e->duration_minutes,
-                    'sessions_count' => $e->sessions->count(),
+                    'sessions_count' => $e->sessions_count,
                 ]);
         } elseif ($user->role === RoleEnum::Teacher->value) {
             $myQuestions = Question::query()->whereHas(
@@ -120,7 +123,8 @@ class DashboardController extends Controller
             }
 
             $upcomingExams = Exam::query()
-                ->with(['subject', 'sessions'])
+                ->with(['subject:id,name'])
+                ->withCount('sessions')
                 ->where('created_by', $user->id)
                 ->latest()
                 ->limit(6)
@@ -128,16 +132,16 @@ class DashboardController extends Controller
                 ->map(static fn (Exam $e): array => [
                     'id' => $e->id,
                     'uuid' => $e->uuid,
-                    'uuid' => $e->uuid,
                     'title' => $e->title,
                     'subject_name' => $e->subject->name,
                     'status' => $e->status,
                     'duration_minutes' => $e->duration_minutes,
-                    'sessions_count' => $e->sessions->count(),
+                    'sessions_count' => $e->sessions_count,
                 ]);
         } elseif ($user->role === RoleEnum::Proctor->value) {
             $sessions = ExamSession::query()
-                ->with(['exam.subject', 'room', 'candidates'])
+                ->with(['exam:id,uuid,title,duration_minutes,subject_id', 'exam.subject:id,name', 'room:id,name'])
+                ->withCount('candidates')
                 ->whereHas('proctorAssignments', static fn ($q) => $q->where('proctor_user_id', $user->id))
                 ->orderBy('starts_at')
                 ->get();
@@ -158,7 +162,7 @@ class DashboardController extends Controller
                 'subject_name' => $s->room->name ?? 'Ruang belum diatur',
                 'status' => $s->is_active ? 'open' : 'closed',
                 'duration_minutes' => $s->exam->duration_minutes,
-                'sessions_count' => $s->candidates->count(),
+                'sessions_count' => $s->candidates_count,
             ]);
         } else {
             // Kepala Sekolah (read-only)
@@ -170,7 +174,8 @@ class DashboardController extends Controller
             ];
 
             $upcomingExams = Exam::query()
-                ->with(['subject', 'sessions'])
+                ->with(['subject:id,name'])
+                ->withCount('sessions')
                 ->where('school_id', $schoolId)
                 ->latest()
                 ->limit(6)
@@ -178,12 +183,11 @@ class DashboardController extends Controller
                 ->map(static fn (Exam $e): array => [
                     'id' => $e->id,
                     'uuid' => $e->uuid,
-                    'uuid' => $e->uuid,
                     'title' => $e->title,
                     'subject_name' => $e->subject->name,
                     'status' => $e->status,
                     'duration_minutes' => $e->duration_minutes,
-                    'sessions_count' => $e->sessions->count(),
+                    'sessions_count' => $e->sessions_count,
                 ]);
         }
 

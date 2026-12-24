@@ -16,6 +16,7 @@ use App\Modules\ExamManagement\Services\ExamReadinessChecker;
 use App\Modules\IdentityAccess\Enums\RoleEnum;
 use App\Modules\Proctoring\Models\ProctorAssignment;
 use App\Modules\QuestionBank\Models\Question;
+use App\Modules\QuestionBank\Models\QuestionBank;
 use App\Modules\SchoolAdministration\Models\AcademicYear;
 use App\Modules\SchoolAdministration\Models\ClassGroup;
 use App\Modules\SchoolAdministration\Models\Room;
@@ -27,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -104,37 +106,98 @@ class ExamManagementController extends Controller
         }
 
         $exam->load([
-            'subject',
-            'selectedQuestions.question.options',
-            'snapshotQuestions',
-            'sessions.room',
-            'sessions.proctorAssignments.proctor:id,name',
-            'candidates.student.classGroup',
+            'subject:id,name,code',
+            'selectedQuestions.question:id,uuid,question_bank_id,question_type,stem,difficulty,default_weight,status,expected_answer_text',
+            'selectedQuestions.question.options:id,question_id,is_correct',
+            'selectedQuestions.question.questionBank:id,uuid,subject_id,name',
+            'selectedQuestions.question.questionBank.subject:id,name',
+            'snapshotQuestions:id,exam_id,order_number,stem',
+            'sessions' => static function ($query): void {
+                $query->with(['room:id,name', 'proctorAssignments.proctor:id,name'])
+                    ->withCount('candidates')
+                    ->orderBy('starts_at')
+                    ->orderBy('id');
+            },
+            'candidates' => static function ($query): void {
+                $query->with([
+                    'session:id,uuid,name,starts_at,ends_at,is_active',
+                    'student:id,nis,name,class_group_id',
+                    'student.classGroup:id,name',
+                ]);
+            },
         ]);
 
-        $availableQuestions = Question::query()
-            ->with('questionBank:id,name,subject_id')
-            ->whereHas('questionBank', static function ($q) use ($user, $exam): void {
-                $q->where('school_id', $user->school_id)
-                    ->where('subject_id', $exam->subject_id);
+        $sessionOrder = $exam->sessions->pluck('id')->flip();
+        $sortedCandidates = $exam->candidates
+            ->sortBy([
+                static fn (ExamCandidate $c): int => $c->exam_session_id !== null
+                    ? (int) ($sessionOrder->get($c->exam_session_id, PHP_INT_MAX))
+                    : PHP_INT_MAX,
+                static fn (ExamCandidate $c): string => $c->student->classGroup !== null ? $c->student->classGroup->name : '',
+                static fn (ExamCandidate $c): string => $c->student->nis,
+                static fn (ExamCandidate $c): string => $c->student->name,
+            ])
+            ->values();
+        $exam->setRelation('candidates', $sortedCandidates);
+
+        $subjects = Subject::query()
+            ->where('school_id', $user->school_id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+
+        $questionBanks = QuestionBank::query()
+            ->where('school_id', $user->school_id)
+            ->where('subject_id', $exam->subject_id)
+            ->when(! $user->isAdminOrOperator(), static function ($q) use ($user): void {
+                $q->where(static function ($sub) use ($user): void {
+                    $sub->where('owner_id', $user->id)->orWhere('is_shared', true);
+                });
             })
-            ->where('status', '!=', 'archived')
-            ->orderBy('id', 'desc')
-            ->limit(200)
-            ->get();
+            ->withCount([
+                'questions as active_questions_count' => static function ($q): void {
+                    $q->where('status', '!=', 'archived');
+                },
+            ])
+            ->orderBy('name')
+            ->get(['id', 'uuid', 'subject_id', 'name', 'grade_level', 'is_shared']);
+
+        $selectedQuestionsSummary = $exam->selectedQuestions
+            ->map(static function (ExamSelectedQuestion $sq): ?array {
+                $q = $sq->question;
+                if (! $q) {
+                    return null;
+                }
+
+                return [
+                    'question_id' => $q->id,
+                    'question_bank_id' => $q->question_bank_id,
+                    'subject_id' => $q->questionBank->subject_id,
+                    'bank_name' => $q->questionBank->name,
+                    'subject_name' => $q->questionBank->subject->name,
+                    'question_type' => $q->question_type,
+                    'stem' => $q->stem,
+                    'default_weight' => (float) $q->default_weight,
+                    'status' => $q->status,
+                ];
+            })
+            ->filter()
+            ->values();
 
         $classes = ClassGroup::query()
-            ->withCount('students')
+            ->withCount([
+                'students' => static fn ($q) => $q->where('status', 'active'),
+            ])
             ->where('school_id', $user->school_id)
             ->orderBy('grade_level')
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name', 'grade_level']);
 
         $rooms = Room::query()
             ->where('school_id', $user->school_id)
             ->where('is_active', true)
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name']);
 
         $proctors = User::query()
             ->where('school_id', $user->school_id)
@@ -144,15 +207,48 @@ class ExamManagementController extends Controller
             ->get(['id', 'name', 'role']);
 
         $readiness = $this->readinessChecker->check($exam);
+        $hasAttempts = $exam->attempts()->exists();
 
         return Inertia::render('exams/manage', [
             'exam' => $exam,
-            'availableQuestions' => $availableQuestions,
+            'subjects' => $subjects,
+            'questionBanks' => $questionBanks,
+            'selectedQuestionsSummary' => $selectedQuestionsSummary,
             'classes' => $classes,
             'rooms' => $rooms,
             'proctors' => $proctors,
             'readiness' => $readiness,
-            'hasAttempts' => $exam->attempts()->exists(),
+            'hasAttempts' => $hasAttempts,
+        ]);
+    }
+
+    public function bankQuestions(Request $request, Exam $exam, QuestionBank $questionBank): JsonResponse
+    {
+        $this->authorizeModify($request->user(), $exam);
+        $user = $request->user();
+        abort_if($questionBank->school_id !== $user->school_id, 403);
+        abort_if($questionBank->subject_id !== $exam->subject_id, 403);
+        if (! $user->isAdminOrOperator() && $questionBank->owner_id !== $user->id && ! $questionBank->is_shared) {
+            abort(403);
+        }
+
+        $search = trim((string) $request->query('search', ''));
+
+        $questions = Question::query()
+            ->where('question_bank_id', $questionBank->id)
+            ->where('status', '!=', 'archived')
+            ->when($search !== '', static fn ($q) => $q->where('stem', 'like', "%{$search}%"))
+            ->orderBy('id')
+            ->get(['id', 'uuid', 'question_bank_id', 'question_type', 'stem', 'difficulty', 'default_weight', 'status']);
+
+        return ApiResponse::ok([
+            'bank' => [
+                'id' => $questionBank->id,
+                'uuid' => $questionBank->uuid,
+                'name' => $questionBank->name,
+                'subject_id' => $questionBank->subject_id,
+            ],
+            'questions' => $questions,
         ]);
     }
 
@@ -185,43 +281,86 @@ class ExamManagementController extends Controller
         }
 
         $validated = $request->validate([
-            'question_ids' => ['required', 'array'],
-            'question_ids.*' => ['integer', 'exists:questions,id'],
+            'question_ids' => ['present', 'array'],
+            'question_ids.*' => ['integer'],
         ]);
 
-        DB::transaction(function () use ($exam, $validated): void {
+        $user = $request->user();
+        $orderedUniqueIds = array_values(array_unique(array_map('intval', $validated['question_ids'])));
+
+        $validQuestions = $orderedUniqueIds === []
+            ? collect()
+            : Question::query()
+                ->whereIn('id', $orderedUniqueIds)
+                ->where('status', '!=', 'archived')
+                ->whereHas('questionBank', static function ($q) use ($user): void {
+                    $q->where('school_id', $user->school_id);
+                    if (! $user->isAdminOrOperator()) {
+                        $q->where(static function ($sub) use ($user): void {
+                            $sub->where('owner_id', $user->id)->orWhere('is_shared', true);
+                        });
+                    }
+                })
+                ->get(['id', 'default_weight'])
+                ->keyBy('id');
+
+        DB::transaction(function () use ($exam, $orderedUniqueIds, $validQuestions): void {
             $exam->selectedQuestions()->delete();
+            if ($orderedUniqueIds === []) {
+                return;
+            }
+
+            $now = now();
+            $rows = [];
             $order = 1;
-            foreach (array_unique($validated['question_ids']) as $qId) {
+            foreach ($orderedUniqueIds as $qId) {
                 /** @var Question|null $question */
-                $question = Question::query()->find((int) $qId);
+                $question = $validQuestions->get($qId);
                 if (! $question) {
                     continue;
                 }
-                ExamSelectedQuestion::query()->create([
+                $rows[] = [
                     'exam_id' => $exam->id,
                     'question_id' => $question->id,
                     'order_number' => $order++,
                     'weight' => $question->default_weight,
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if ($rows !== []) {
+                ExamSelectedQuestion::query()->insert($rows);
             }
         });
 
-        return back()->with('success', 'Daftar soal ujian berhasil disimpan.');
+        $savedCount = $exam->selectedQuestions()->count();
+
+        return back()->with('success', $savedCount > 0
+            ? "{$savedCount} soal ujian berhasil disimpan."
+            : 'Daftar soal ujian telah dikosongkan.');
     }
 
     public function storeSession(Request $request, Exam $exam): RedirectResponse
     {
         $this->authorizeModify($request->user(), $exam);
+        $schoolId = $request->user()->school_id;
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'room_id' => ['nullable', 'exists:rooms,id'],
+            'room_id' => [
+                'nullable',
+                Rule::exists('rooms', 'id')->where('school_id', $schoolId),
+            ],
             'access_code' => ['nullable', 'string', 'max:20'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'late_entry_minutes' => ['integer', 'min:0', 'max:120'],
-            'proctor_user_id' => ['nullable', 'exists:users,id'],
+            'proctor_user_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('school_id', $schoolId),
+            ],
+            'is_active' => ['boolean'],
         ], [
             'ends_at.after' => 'Waktu selesai sesi harus setelah waktu mulai.',
         ]);
@@ -239,7 +378,7 @@ class ExamManagementController extends Controller
             'starts_at' => $validated['starts_at'],
             'ends_at' => $validated['ends_at'],
             'late_entry_minutes' => (int) ($validated['late_entry_minutes'] ?? 15),
-            'is_active' => true,
+            'is_active' => $validated['is_active'] ?? true,
         ]);
 
         if (! empty($validated['proctor_user_id'])) {
@@ -256,13 +395,21 @@ class ExamManagementController extends Controller
     {
         $this->authorizeModify($request->user(), $exam);
         abort_if($session->exam_id !== $exam->id, 404);
+        $schoolId = $request->user()->school_id;
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'room_id' => ['nullable', 'exists:rooms,id'],
+            'room_id' => [
+                'nullable',
+                Rule::exists('rooms', 'id')->where('school_id', $schoolId),
+            ],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
-            'proctor_user_id' => ['nullable', 'exists:users,id'],
+            'proctor_user_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where('school_id', $schoolId),
+            ],
+            'is_active' => ['boolean'],
         ], [
             'ends_at.after' => 'Waktu selesai sesi harus setelah waktu mulai.',
         ]);
@@ -272,6 +419,7 @@ class ExamManagementController extends Controller
             'room_id' => $validated['room_id'] ?? null,
             'starts_at' => $validated['starts_at'],
             'ends_at' => $validated['ends_at'],
+            'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : $session->is_active,
         ]);
 
         if (! empty($validated['proctor_user_id'])) {
@@ -279,6 +427,8 @@ class ExamManagementController extends Controller
                 ['exam_session_id' => $session->id],
                 ['proctor_user_id' => $validated['proctor_user_id']],
             );
+        } else {
+            ProctorAssignment::query()->where('exam_session_id', $session->id)->delete();
         }
 
         return back()->with('success', "Sesi {$session->name} berhasil diperbarui.");
@@ -300,30 +450,125 @@ class ExamManagementController extends Controller
     public function assignCandidatesByClass(Request $request, Exam $exam): RedirectResponse
     {
         $this->authorizeModify($request->user(), $exam);
+        $schoolId = $request->user()->school_id;
 
         $validated = $request->validate([
-            'class_group_id' => ['required', 'exists:class_groups,id'],
-            'exam_session_id' => ['nullable', 'exists:exam_sessions,id'],
+            'class_group_id' => [
+                'required',
+                Rule::exists('class_groups', 'id')->where('school_id', $schoolId),
+            ],
+            'exam_session_id' => [
+                'required',
+                Rule::exists('exam_sessions', 'id')
+                    ->where('exam_id', $exam->id)
+                    ->where('is_active', true),
+            ],
+        ], [
+            'exam_session_id.required' => 'Pilih sesi aktif terlebih dahulu sebelum menambahkan peserta.',
+            'exam_session_id.exists' => 'Sesi yang dipilih tidak aktif atau tidak termasuk dalam ujian ini.',
         ]);
 
-        $students = Student::query()
-            ->where('school_id', $request->user()->school_id)
-            ->where('class_group_id', $validated['class_group_id'])
-            ->where('status', 'active')
-            ->get();
+        /** @var ExamSession $targetSession */
+        $targetSession = ExamSession::query()
+            ->where('id', $validated['exam_session_id'])
+            ->where('exam_id', $exam->id)
+            ->firstOrFail();
 
-        $added = 0;
-        foreach ($students as $student) {
-            $candidate = ExamCandidate::query()->firstOrCreate(
-                ['exam_id' => $exam->id, 'student_id' => $student->id],
-                ['exam_session_id' => $validated['exam_session_id'] ?? $exam->sessions()->first()?->id],
-            );
-            if ($candidate->wasRecentlyCreated) {
-                $added++;
+        /** @var ClassGroup $classGroup */
+        $classGroup = ClassGroup::query()
+            ->where('id', $validated['class_group_id'])
+            ->where('school_id', $schoolId)
+            ->firstOrFail(['id', 'name']);
+
+        $studentIds = Student::query()
+            ->where('school_id', $schoolId)
+            ->where('class_group_id', $classGroup->id)
+            ->where('status', 'active')
+            ->orderBy('nis')
+            ->orderBy('name')
+            ->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return back()->with('error', "Tidak ada siswa aktif pada kelas {$classGroup->name}.");
+        }
+
+        $existingByStudent = ExamCandidate::query()
+            ->where('exam_id', $exam->id)
+            ->whereIn('student_id', $studentIds)
+            ->get(['id', 'student_id', 'exam_session_id'])
+            ->keyBy('student_id');
+
+        $now = now();
+        $rowsToInsert = [];
+        $unassignedIdsToUpdate = [];
+        $alreadyInOtherSession = 0;
+
+        foreach ($studentIds as $studentId) {
+            /** @var ExamCandidate|null $existing */
+            $existing = $existingByStudent->get($studentId);
+            if ($existing === null) {
+                $rowsToInsert[] = [
+                    'exam_id' => $exam->id,
+                    'exam_session_id' => $targetSession->id,
+                    'student_id' => $studentId,
+                    'attendance_status' => 'pending',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            } elseif ($existing->exam_session_id === null) {
+                $unassignedIdsToUpdate[] = $existing->id;
+            } elseif ($existing->exam_session_id !== $targetSession->id) {
+                $alreadyInOtherSession++;
             }
         }
 
-        return back()->with('success', "{$added} peserta dari kelas terpilih berhasil ditambahkan.");
+        DB::transaction(function () use ($rowsToInsert, $unassignedIdsToUpdate, $targetSession, $now): void {
+            if ($rowsToInsert !== []) {
+                ExamCandidate::query()->insert($rowsToInsert);
+            }
+            if ($unassignedIdsToUpdate !== []) {
+                ExamCandidate::query()
+                    ->whereIn('id', $unassignedIdsToUpdate)
+                    ->update([
+                        'exam_session_id' => $targetSession->id,
+                        'updated_at' => $now,
+                    ]);
+            }
+        });
+
+        $added = count($rowsToInsert) + count($unassignedIdsToUpdate);
+
+        if ($added === 0) {
+            $detail = $alreadyInOtherSession > 0
+                ? " ({$alreadyInOtherSession} siswa sudah terdaftar di sesi lain)"
+                : '';
+
+            return back()->with('success', "Semua siswa kelas {$classGroup->name} sudah terdaftar{$detail}.");
+        }
+
+        $extraNote = $alreadyInOtherSession > 0
+            ? " ({$alreadyInOtherSession} siswa sudah terdaftar di sesi lain)"
+            : '';
+
+        return back()->with('success', "{$added} siswa kelas {$classGroup->name} ditambahkan ke {$targetSession->name}{$extraNote}.");
+    }
+
+    public function removeCandidate(Request $request, Exam $exam, ExamCandidate $candidate): RedirectResponse
+    {
+        $this->authorizeModify($request->user(), $exam);
+        abort_if($candidate->exam_id !== $exam->id, 404);
+
+        $hasAttempt = $exam->attempts()
+            ->where('student_id', $candidate->student_id)
+            ->exists();
+
+        if ($hasAttempt) {
+            return back()->with('error', 'Peserta tidak dapat dihapus karena sudah memiliki data pengerjaan.');
+        }
+
+        $candidate->delete();
+
+        return back()->with('success', 'Peserta berhasil dihapus dari daftar ujian.');
     }
 
     public function publish(Request $request, Exam $exam): RedirectResponse

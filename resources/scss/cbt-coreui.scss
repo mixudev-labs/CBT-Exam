@@ -18,14 +18,16 @@ body {
 }
 
 /* Shared application language: compact controls, clear hierarchy, no oversized corners. */
-.btn {
+.btn,
+.cbt-app-button {
     min-height: 2.35rem;
     border-radius: var(--cbt-radius-sm) !important;
     font-weight: 600;
     transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled),
+.cbt-app-button:hover:not(:disabled) {
     transform: translateY(-1px);
 }
 
@@ -740,6 +742,44 @@ body {
 
     .cbt-report-search {
         width: 100%;
+    }
+}
+
+.cbt-form-field {
+    margin-bottom: 1rem;
+}
+
+.cbt-form-field:last-child {
+    margin-bottom: 0;
+}
+
+.cbt-page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.cbt-page-header-eyebrow {
+    margin-bottom: 0.25rem;
+    color: var(--cui-primary);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cbt-page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+    .cbt-page-header {
+        align-items: stretch;
+        flex-direction: column;
     }
 }
 

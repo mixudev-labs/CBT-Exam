@@ -1,16 +1,8 @@
 import { Link } from "@inertiajs/react";
-import {
-    CCard,
-    CCardBody,
-    CTable,
-    CTableBody,
-    CTableDataCell,
-    CTableHead,
-    CTableHeaderCell,
-    CTableRow,
-} from "@coreui/react";
 import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { DataTable } from "@/shared/ui/coreui/DataTable";
 import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { PageHeader } from "@/shared/ui/coreui/PageHeader";
 import { StatusBadge } from "@/shared/ui/coreui/StatusBadge";
 
 interface ReportsIndexProps {
@@ -31,70 +23,68 @@ export default function ReportsIndexPage({ exams }: ReportsIndexProps) {
             title="Nilai & Laporan"
             breadcrumbs={[{ label: "Nilai & Laporan" }]}
         >
-            <h1 className="h4 fw-bold mb-1">Nilai &amp; Laporan Ujian</h1>
-            <p className="text-body-secondary small mb-4">
-                Lihat rekap nilai, ketuntasan, analisis butir soal, dan unduh
-                file Excel.
-            </p>
-            {exams.length === 0 ? (
-                <EmptyState
-                    title="Belum ada laporan ujian"
-                    description="Buat dan jalankan ujian untuk melihat rekap nilai dan statistik pelaksanaan."
-                />
-            ) : (
-                <CCard className="border-0 shadow-sm">
-                    <CCardBody>
-                        <CTable hover responsive className="align-middle mb-0">
-                            <CTableHead>
-                                <CTableRow>
-                                    <CTableHeaderCell>Ujian</CTableHeaderCell>
-                                    <CTableHeaderCell>
-                                        Mata Pelajaran
-                                    </CTableHeaderCell>
-                                    <CTableHeaderCell>Peserta</CTableHeaderCell>
-                                    <CTableHeaderCell>Status</CTableHeaderCell>
-                                    <CTableHeaderCell className="text-end">
-                                        Aksi
-                                    </CTableHeaderCell>
-                                </CTableRow>
-                            </CTableHead>
-                            <CTableBody>
-                                {exams.map((e) => (
-                                    <CTableRow key={e.id}>
-                                        <CTableDataCell className="fw-semibold">
-                                            {e.title}
-                                        </CTableDataCell>
-                                        <CTableDataCell>
-                                            {e.subject.name}
-                                        </CTableDataCell>
-                                        <CTableDataCell>
-                                            {e.attempts_count} /{" "}
-                                            {e.candidates_count}
-                                        </CTableDataCell>
-                                        <CTableDataCell>
-                                            <StatusBadge status={e.status} />
-                                        </CTableDataCell>
-                                        <CTableDataCell className="text-end d-flex gap-1 justify-content-end">
-                                            <Link
-                                                href={`/reports/exams/${e.uuid}`}
-                                                className="btn btn-sm btn-outline-primary"
-                                            >
-                                                Lihat Laporan
-                                            </Link>
-                                            <a
-                                                href={`/reports/exams/${e.uuid}/export-xlsx`}
-                                                className="btn btn-sm btn-outline-success"
-                                            >
-                                                Unduh Excel
-                                            </a>
-                                        </CTableDataCell>
-                                    </CTableRow>
-                                ))}
-                            </CTableBody>
-                        </CTable>
-                    </CCardBody>
-                </CCard>
-            )}
+            <PageHeader
+                eyebrow="LAPORAN SEKOLAH"
+                title="Nilai & laporan ujian"
+                description="Lihat hasil ujian, ketuntasan siswa, dan unduh rekap untuk kebutuhan sekolah."
+            />
+
+            <DataTable
+                rows={exams}
+                rowKey={(exam) => exam.uuid}
+                empty={
+                    <EmptyState
+                        title="Belum ada laporan ujian"
+                        description="Buat dan jalankan ujian untuk melihat rekap nilai dan statistik pelaksanaan."
+                    />
+                }
+                columns={[
+                    {
+                        key: "title",
+                        label: "Ujian",
+                        render: (exam) => (
+                            <span className="fw-semibold">{exam.title}</span>
+                        ),
+                    },
+                    {
+                        key: "subject",
+                        label: "Mata pelajaran",
+                        render: (exam) => exam.subject.name,
+                    },
+                    {
+                        key: "participants",
+                        label: "Peserta",
+                        render: (exam) =>
+                            `${exam.attempts_count} / ${exam.candidates_count}`,
+                    },
+                    {
+                        key: "status",
+                        label: "Status",
+                        render: (exam) => <StatusBadge status={exam.status} />,
+                    },
+                    {
+                        key: "actions",
+                        label: "Aksi",
+                        className: "text-end",
+                        render: (exam) => (
+                            <div className="d-flex justify-content-end gap-1">
+                                <Link
+                                    href={`/reports/exams/${exam.uuid}`}
+                                    className="btn btn-sm btn-outline-primary"
+                                >
+                                    Lihat laporan
+                                </Link>
+                                <a
+                                    href={`/reports/exams/${exam.uuid}/export-xlsx`}
+                                    className="btn btn-sm btn-outline-success"
+                                >
+                                    Unduh Excel
+                                </a>
+                            </div>
+                        ),
+                    },
+                ]}
+            />
         </DashboardLayout>
     );
 }

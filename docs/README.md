@@ -16,7 +16,7 @@ Dokumentasi ini sengaja disediakan dalam format Markdown (`.md`) agar mudah diba
 | `docs/SYSTEM_ARCHITECTURE.md` | Ringkasan arsitektur teknis, alur data, deployment shared hosting, autosave, dan jalur migrasi VPS. | Developer, DevOps, AI agent |
 | `docs/UI_UX_GUIDELINES.md` | Pedoman desain antarmuka teacher-first, navigasi per peran, pola halaman, bahasa, aksesibilitas, dan pengujian usability. | UI/UX designer, frontend developer, AI agent |
 | `docs/IMPLEMENTATION_ROADMAP.md` | Urutan implementasi dan daftar pekerjaan bertahap agar pengembangan tidak lompat-lompat. | Project lead, developer, AI agent |
-| `docs/AI_AGENT_GUIDE.md` | Instruksi dan batasan yang harus diikuti AI coding agent saat membaca dokumen dan mengimplementasikan sistem. | AI coding agent |
+| `docs/AI_AGENT_GUIDE.md` | Instruksi dan batasan yang harus diikuti AI coding agent saat membaca dokumen dan mengimplementasikan sistem, termasuk aturan modularisasi komponen dan layanan. | AI coding agent |
 | `docs/REFERENCES.md` | Daftar referensi standar, dokumentasi resmi, penelitian, dan sumber rancangan. | Semua pihak |
 
 ## Urutan baca yang disarankan untuk AI agent

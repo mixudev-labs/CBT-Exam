@@ -82,6 +82,10 @@ class Question extends Model
             return trim((string) $this->expected_answer_text) !== '';
         }
 
+        if ($this->relationLoaded('options')) {
+            return $this->options->contains('is_correct', true);
+        }
+
         return $this->options()->where('is_correct', true)->exists();
     }
 }

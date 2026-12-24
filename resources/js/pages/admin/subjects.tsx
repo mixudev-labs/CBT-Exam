@@ -1,22 +1,11 @@
-import { useForm } from '@inertiajs/react';
-import {
-    CButton,
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCol,
-    CForm,
-    CFormInput,
-    CFormLabel,
-    CRow,
-    CTable,
-    CTableBody,
-    CTableDataCell,
-    CTableHead,
-    CTableHeaderCell,
-    CTableRow,
-} from '@coreui/react';
-import { DashboardLayout } from '@/app/layouts/DashboardLayout';
+import { useForm } from "@inertiajs/react";
+import { CForm, CFormInput } from "@coreui/react";
+import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { AppButton } from "@/shared/ui/coreui/AppButton";
+import { DataTable } from "@/shared/ui/coreui/DataTable";
+import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { FormField } from "@/shared/ui/coreui/FormField";
+import { PageHeader } from "@/shared/ui/coreui/PageHeader";
 
 interface SubjectsProps {
     subjects: Array<{
@@ -28,81 +17,112 @@ interface SubjectsProps {
 }
 
 export default function SubjectsPage({ subjects }: SubjectsProps) {
-    const form = useForm({ code: '', name: '', group_name: 'Wajib' });
+    const form = useForm({ code: "", name: "", group_name: "Wajib" });
 
     return (
-        <DashboardLayout title="Mata Pelajaran" breadcrumbs={[{ label: 'Mata Pelajaran' }]}>
-            <h1 className="h4 fw-bold mb-4">Mata Pelajaran</h1>
-            <CRow className="g-4">
-                <CCol lg={4}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardHeader className="bg-transparent fw-semibold">Tambah Mata Pelajaran</CCardHeader>
-                        <CCardBody>
+        <DashboardLayout
+            title="Mata Pelajaran"
+            breadcrumbs={[{ label: "Mata Pelajaran" }]}
+        >
+            <PageHeader
+                eyebrow="DATA SEKOLAH"
+                title="Mata pelajaran"
+                description="Kelola mata pelajaran yang digunakan dalam bank soal dan ujian."
+            />
+            <div className="row g-4">
+                <div className="col-lg-4">
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-header bg-transparent fw-semibold">
+                            Tambah mata pelajaran
+                        </div>
+                        <div className="card-body">
                             <CForm
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    form.post('/admin/subjects', {
-                                        onSuccess: () => form.reset('code', 'name'),
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    form.post("/admin/subjects", {
+                                        onSuccess: () =>
+                                            form.reset("code", "name"),
                                     });
                                 }}
                             >
-                                <div className="mb-3">
-                                    <CFormLabel>Kode</CFormLabel>
+                                <FormField label="Kode" required>
                                     <CFormInput
                                         placeholder="Contoh: FIS"
                                         value={form.data.code}
-                                        onChange={(e) => form.setData('code', e.target.value.toUpperCase())}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "code",
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Nama Mata Pelajaran</CFormLabel>
+                                </FormField>
+                                <FormField label="Nama mata pelajaran" required>
                                     <CFormInput
                                         placeholder="Contoh: Fisika"
                                         value={form.data.name}
-                                        onChange={(e) => form.setData('name', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "name",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Kelompok</CFormLabel>
+                                </FormField>
+                                <FormField label="Kelompok">
                                     <CFormInput
                                         value={form.data.group_name}
-                                        onChange={(e) => form.setData('group_name', e.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "group_name",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <CButton type="submit" color="primary" className="w-100">
-                                    Simpan Mapel
-                                </CButton>
+                                </FormField>
+                                <AppButton
+                                    type="submit"
+                                    color="primary"
+                                    className="w-100"
+                                    busy={form.processing}
+                                    busyLabel="Menyimpan..."
+                                >
+                                    Simpan mapel
+                                </AppButton>
                             </CForm>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-                <CCol lg={8}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardBody>
-                            <CTable hover responsive className="align-middle mb-0">
-                                <CTableHead>
-                                    <CTableRow>
-                                        <CTableHeaderCell>Kode</CTableHeaderCell>
-                                        <CTableHeaderCell>Nama</CTableHeaderCell>
-                                        <CTableHeaderCell>Kelompok</CTableHeaderCell>
-                                    </CTableRow>
-                                </CTableHead>
-                                <CTableBody>
-                                    {subjects.map((s) => (
-                                        <CTableRow key={s.id}>
-                                            <CTableDataCell className="fw-semibold">{s.code}</CTableDataCell>
-                                            <CTableDataCell>{s.name}</CTableDataCell>
-                                            <CTableDataCell>{s.group_name ?? '-'}</CTableDataCell>
-                                        </CTableRow>
-                                    ))}
-                                </CTableBody>
-                            </CTable>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-            </CRow>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-lg-8">
+                    <DataTable
+                        rows={subjects}
+                        rowKey={(row) => row.id}
+                        empty={
+                            <EmptyState
+                                title="Belum ada mata pelajaran"
+                                description="Tambahkan mata pelajaran pertama untuk mulai membuat bank soal."
+                            />
+                        }
+                        columns={[
+                            {
+                                key: "code",
+                                label: "Kode",
+                                render: (row) => <strong>{row.code}</strong>,
+                            },
+                            {
+                                key: "name",
+                                label: "Nama",
+                                render: (row) => row.name,
+                            },
+                            {
+                                key: "group",
+                                label: "Kelompok",
+                                render: (row) => row.group_name ?? "-",
+                            },
+                        ]}
+                    />
+                </div>
+            </div>
         </DashboardLayout>
     );
 }

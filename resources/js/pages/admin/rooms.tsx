@@ -1,22 +1,11 @@
-import { useForm } from '@inertiajs/react';
-import {
-    CButton,
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCol,
-    CForm,
-    CFormInput,
-    CFormLabel,
-    CRow,
-    CTable,
-    CTableBody,
-    CTableDataCell,
-    CTableHead,
-    CTableHeaderCell,
-    CTableRow,
-} from '@coreui/react';
-import { DashboardLayout } from '@/app/layouts/DashboardLayout';
+import { useForm } from "@inertiajs/react";
+import { CForm, CFormInput } from "@coreui/react";
+import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { AppButton } from "@/shared/ui/coreui/AppButton";
+import { DataTable } from "@/shared/ui/coreui/DataTable";
+import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { FormField } from "@/shared/ui/coreui/FormField";
+import { PageHeader } from "@/shared/ui/coreui/PageHeader";
 
 interface RoomsProps {
     rooms: Array<{
@@ -29,94 +18,135 @@ interface RoomsProps {
 }
 
 export default function RoomsPage({ rooms }: RoomsProps) {
-    const form = useForm({ code: '', name: '', capacity: '36', location: '' });
+    const form = useForm({ code: "", name: "", capacity: "36", location: "" });
 
     return (
-        <DashboardLayout title="Ruang Ujian" breadcrumbs={[{ label: 'Ruang Ujian' }]}>
-            <h1 className="h4 fw-bold mb-4">Ruang Ujian</h1>
-            <CRow className="g-4">
-                <CCol lg={4}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardHeader className="bg-transparent fw-semibold">Tambah Ruang</CCardHeader>
-                        <CCardBody>
+        <DashboardLayout
+            title="Ruang Ujian"
+            breadcrumbs={[{ label: "Ruang Ujian" }]}
+        >
+            <PageHeader
+                eyebrow="PELAKSANAAN"
+                title="Ruang ujian"
+                description="Siapkan ruang dan kapasitas yang digunakan saat ujian berlangsung."
+            />
+            <div className="row g-4">
+                <div className="col-lg-4">
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-header bg-transparent fw-semibold">
+                            Tambah ruang
+                        </div>
+                        <div className="card-body">
                             <CForm
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    form.post('/admin/rooms', {
-                                        onSuccess: () => form.reset('code', 'name', 'location'),
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    form.post("/admin/rooms", {
+                                        onSuccess: () =>
+                                            form.reset(
+                                                "code",
+                                                "name",
+                                                "location",
+                                            ),
                                     });
                                 }}
                             >
-                                <div className="mb-3">
-                                    <CFormLabel>Kode Ruang</CFormLabel>
+                                <FormField label="Kode ruang" required>
                                     <CFormInput
                                         placeholder="LAB-2"
                                         value={form.data.code}
-                                        onChange={(e) => form.setData('code', e.target.value.toUpperCase())}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "code",
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Nama Ruang</CFormLabel>
+                                </FormField>
+                                <FormField label="Nama ruang" required>
                                     <CFormInput
                                         placeholder="Lab Komputer 2"
                                         value={form.data.name}
-                                        onChange={(e) => form.setData('name', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "name",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Kapasitas Kursi</CFormLabel>
+                                </FormField>
+                                <FormField label="Kapasitas kursi" required>
                                     <CFormInput
                                         type="number"
                                         min="1"
                                         value={form.data.capacity}
-                                        onChange={(e) => form.setData('capacity', e.target.value)}
-                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "capacity",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Lokasi</CFormLabel>
+                                </FormField>
+                                <FormField label="Lokasi">
                                     <CFormInput
                                         placeholder="Gedung B Lantai 1"
                                         value={form.data.location}
-                                        onChange={(e) => form.setData('location', e.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "location",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                </div>
-                                <CButton type="submit" color="primary" className="w-100">
-                                    Simpan Ruang
-                                </CButton>
+                                </FormField>
+                                <AppButton
+                                    type="submit"
+                                    color="primary"
+                                    className="w-100"
+                                    busy={form.processing}
+                                    busyLabel="Menyimpan..."
+                                >
+                                    Simpan ruang
+                                </AppButton>
                             </CForm>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-                <CCol lg={8}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardBody>
-                            <CTable hover responsive className="align-middle mb-0">
-                                <CTableHead>
-                                    <CTableRow>
-                                        <CTableHeaderCell>Kode</CTableHeaderCell>
-                                        <CTableHeaderCell>Nama Ruang</CTableHeaderCell>
-                                        <CTableHeaderCell>Kapasitas</CTableHeaderCell>
-                                        <CTableHeaderCell>Lokasi</CTableHeaderCell>
-                                    </CTableRow>
-                                </CTableHead>
-                                <CTableBody>
-                                    {rooms.map((r) => (
-                                        <CTableRow key={r.id}>
-                                            <CTableDataCell className="fw-semibold">{r.code}</CTableDataCell>
-                                            <CTableDataCell>{r.name}</CTableDataCell>
-                                            <CTableDataCell>{r.capacity}</CTableDataCell>
-                                            <CTableDataCell>{r.location ?? '-'}</CTableDataCell>
-                                        </CTableRow>
-                                    ))}
-                                </CTableBody>
-                            </CTable>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-            </CRow>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-lg-8">
+                    <DataTable
+                        rows={rooms}
+                        rowKey={(row) => row.id}
+                        empty={
+                            <EmptyState
+                                title="Belum ada ruang ujian"
+                                description="Tambahkan ruang untuk mengatur pelaksanaan ujian sekolah."
+                            />
+                        }
+                        columns={[
+                            {
+                                key: "code",
+                                label: "Kode",
+                                render: (row) => <strong>{row.code}</strong>,
+                            },
+                            {
+                                key: "name",
+                                label: "Nama ruang",
+                                render: (row) => row.name,
+                            },
+                            {
+                                key: "capacity",
+                                label: "Kapasitas",
+                                render: (row) => row.capacity,
+                            },
+                            {
+                                key: "location",
+                                label: "Lokasi",
+                                render: (row) => row.location ?? "-",
+                            },
+                        ]}
+                    />
+                </div>
+            </div>
         </DashboardLayout>
     );
 }

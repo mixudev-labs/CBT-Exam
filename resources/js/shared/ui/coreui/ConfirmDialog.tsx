@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import {
-    CButton,
     CModal,
     CModalBody,
     CModalFooter,
@@ -9,6 +8,7 @@ import {
 } from "@coreui/react";
 import CIcon from "@coreui/icons-react";
 import { cilWarning } from "@coreui/icons";
+import { AppButton } from "@/shared/ui/coreui/AppButton";
 
 interface ConfirmDialogProps {
     visible: boolean;
@@ -48,21 +48,22 @@ export function ConfirmDialog({
             </CModalHeader>
             <CModalBody>{message}</CModalBody>
             <CModalFooter>
-                <CButton
+                <AppButton
                     color="secondary"
                     variant="outline"
                     onClick={onCancel}
                     disabled={processing}
                 >
                     {cancelLabel}
-                </CButton>
-                <CButton
+                </AppButton>
+                <AppButton
                     color={confirmColor}
                     onClick={onConfirm}
                     disabled={processing}
+                    busy={processing}
                 >
-                    {processing ? "Memproses..." : confirmLabel}
-                </CButton>
+                    {confirmLabel}
+                </AppButton>
             </CModalFooter>
         </CModal>
     );

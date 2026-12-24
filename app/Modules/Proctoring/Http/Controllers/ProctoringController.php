@@ -203,6 +203,10 @@ class ProctoringController extends Controller
         $candidates = ExamCandidate::query()
             ->with('student.classGroup')
             ->where('exam_id', $session->exam_id)
+            ->where(static function ($q) use ($session): void {
+                $q->where('exam_session_id', $session->id)
+                    ->orWhereNull('exam_session_id');
+            })
             ->orderBy('id')
             ->get();
 

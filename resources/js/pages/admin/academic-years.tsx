@@ -1,25 +1,17 @@
 import { router, useForm } from "@inertiajs/react";
 import {
     CBadge,
-    CButton,
-    CCard,
-    CCardBody,
-    CCardHeader,
-    CCol,
     CForm,
     CFormCheck,
     CFormInput,
-    CFormLabel,
     CFormSelect,
-    CRow,
-    CTable,
-    CTableBody,
-    CTableDataCell,
-    CTableHead,
-    CTableHeaderCell,
-    CTableRow,
 } from "@coreui/react";
 import { DashboardLayout } from "@/app/layouts/DashboardLayout";
+import { AppButton } from "@/shared/ui/coreui/AppButton";
+import { DataTable } from "@/shared/ui/coreui/DataTable";
+import { EmptyState } from "@/shared/ui/coreui/EmptyState";
+import { FormField } from "@/shared/ui/coreui/FormField";
+import { PageHeader } from "@/shared/ui/coreui/PageHeader";
 
 interface AcademicYearsProps {
     academicYears: Array<{
@@ -45,138 +37,134 @@ export default function AcademicYearsPage({
             title="Tahun Ajaran"
             breadcrumbs={[{ label: "Tahun Ajaran" }]}
         >
-            <h1 className="h4 fw-bold mb-4">Tahun Ajaran &amp; Semester</h1>
-            <CRow className="g-4">
-                <CCol lg={4}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardHeader className="bg-transparent fw-semibold">
-                            Tambah Periode
-                        </CCardHeader>
-                        <CCardBody>
+            <PageHeader
+                eyebrow="DATA SEKOLAH"
+                title="Tahun ajaran & semester"
+                description="Atur periode belajar yang digunakan untuk data kelas dan ujian."
+            />
+            <div className="row g-4">
+                <div className="col-lg-4">
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-header bg-transparent fw-semibold">
+                            Tambah periode
+                        </div>
+                        <div className="card-body">
                             <CForm
-                                onSubmit={(e) => {
-                                    e.preventDefault();
+                                onSubmit={(event) => {
+                                    event.preventDefault();
                                     form.post("/admin/academic-years");
                                 }}
                             >
-                                <div className="mb-3">
-                                    <CFormLabel>Tahun Ajaran</CFormLabel>
+                                <FormField label="Tahun ajaran" required>
                                     <CFormInput
                                         placeholder="2026/2027"
                                         value={form.data.name}
-                                        onChange={(e) =>
-                                            form.setData("name", e.target.value)
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "name",
+                                                event.target.value,
+                                            )
                                         }
-                                        required
                                     />
-                                </div>
-                                <div className="mb-3">
-                                    <CFormLabel>Semester</CFormLabel>
+                                </FormField>
+                                <FormField label="Semester" required>
                                     <CFormSelect
                                         value={form.data.semester}
-                                        onChange={(e) =>
+                                        onChange={(event) =>
                                             form.setData(
                                                 "semester",
-                                                e.target.value,
+                                                event.target.value,
                                             )
                                         }
                                     >
                                         <option value="Ganjil">Ganjil</option>
                                         <option value="Genap">Genap</option>
                                     </CFormSelect>
-                                </div>
+                                </FormField>
                                 <CFormCheck
                                     className="mb-3"
                                     label="Jadikan periode aktif"
                                     checked={form.data.is_active}
-                                    onChange={(e) =>
+                                    onChange={(event) =>
                                         form.setData(
                                             "is_active",
-                                            e.target.checked,
+                                            event.target.checked,
                                         )
                                     }
                                 />
-                                <CButton
+                                <AppButton
                                     type="submit"
                                     color="primary"
                                     className="w-100"
+                                    busy={form.processing}
+                                    busyLabel="Menyimpan..."
                                 >
-                                    Simpan Periode
-                                </CButton>
+                                    Simpan periode
+                                </AppButton>
                             </CForm>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-                <CCol lg={8}>
-                    <CCard className="border-0 shadow-sm">
-                        <CCardBody>
-                            <CTable
-                                hover
-                                responsive
-                                className="align-middle mb-0"
-                            >
-                                <CTableHead>
-                                    <CTableRow>
-                                        <CTableHeaderCell>
-                                            Tahun Ajaran
-                                        </CTableHeaderCell>
-                                        <CTableHeaderCell>
-                                            Semester
-                                        </CTableHeaderCell>
-                                        <CTableHeaderCell>
-                                            Status
-                                        </CTableHeaderCell>
-                                        <CTableHeaderCell className="text-end">
-                                            Aksi
-                                        </CTableHeaderCell>
-                                    </CTableRow>
-                                </CTableHead>
-                                <CTableBody>
-                                    {academicYears.map((y) => (
-                                        <CTableRow key={y.id}>
-                                            <CTableDataCell className="fw-semibold">
-                                                {y.name}
-                                            </CTableDataCell>
-                                            <CTableDataCell>
-                                                {y.semester}
-                                            </CTableDataCell>
-                                            <CTableDataCell>
-                                                <CBadge
-                                                    color={
-                                                        y.is_active
-                                                            ? "success"
-                                                            : "secondary"
-                                                    }
-                                                >
-                                                    {y.is_active
-                                                        ? "Aktif"
-                                                        : "Arsip"}
-                                                </CBadge>
-                                            </CTableDataCell>
-                                            <CTableDataCell className="text-end">
-                                                {!y.is_active && (
-                                                    <CButton
-                                                        size="sm"
-                                                        color="primary"
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            router.post(
-                                                                `/admin/academic-years/${y.uuid}/activate`,
-                                                            )
-                                                        }
-                                                    >
-                                                        Aktifkan
-                                                    </CButton>
-                                                )}
-                                            </CTableDataCell>
-                                        </CTableRow>
-                                    ))}
-                                </CTableBody>
-                            </CTable>
-                        </CCardBody>
-                    </CCard>
-                </CCol>
-            </CRow>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-lg-8">
+                    <DataTable
+                        rows={academicYears}
+                        rowKey={(row) => row.uuid}
+                        empty={
+                            <EmptyState
+                                title="Belum ada tahun ajaran"
+                                description="Tambahkan periode belajar pertama untuk mulai mengatur kalender ujian."
+                            />
+                        }
+                        columns={[
+                            {
+                                key: "name",
+                                label: "Tahun ajaran",
+                                render: (row) => <strong>{row.name}</strong>,
+                            },
+                            {
+                                key: "semester",
+                                label: "Semester",
+                                render: (row) => row.semester,
+                            },
+                            {
+                                key: "status",
+                                label: "Status",
+                                render: (row) => (
+                                    <CBadge
+                                        color={
+                                            row.is_active
+                                                ? "success"
+                                                : "secondary"
+                                        }
+                                    >
+                                        {row.is_active ? "Aktif" : "Arsip"}
+                                    </CBadge>
+                                ),
+                            },
+                            {
+                                key: "actions",
+                                label: "Aksi",
+                                className: "text-end",
+                                render: (row) =>
+                                    !row.is_active && (
+                                        <AppButton
+                                            size="sm"
+                                            color="primary"
+                                            variant="outline"
+                                            onClick={() =>
+                                                router.post(
+                                                    `/admin/academic-years/${row.uuid}/activate`,
+                                                )
+                                            }
+                                        >
+                                            Aktifkan
+                                        </AppButton>
+                                    ),
+                            },
+                        ]}
+                    />
+                </div>
+            </div>
         </DashboardLayout>
     );
 }
